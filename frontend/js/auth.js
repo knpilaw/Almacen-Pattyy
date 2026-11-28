@@ -124,5 +124,9 @@ function cambiarVista(vista) {
     cargarDashboard();
   } else if (vista === "pos") {
     cargarPOS();
+  } else if (vista === "inventario") {
+    cargarInventario();
+  } else if (vista === "caja") {
+    cargarCaja();
   }
 }

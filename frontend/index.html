@@ -354,14 +354,168 @@
         </div>
       </section>
 
-      <section id="view-inventario" class="placeholder-view hidden">
-        <h3>Módulo Inventario y Bodega</h3>
-        <p>Listo para implementar en el Paso 3: catálogo completo, precios de costo/venta y ajustes de stock.</p>
+      <!-- VISTA 3: INVENTARIO Y BODEGA -->
+      <section id="view-inventario" class="module-stack hidden">
+        <div class="card">
+          <div class="inv-toolbar">
+            <div class="inv-filters">
+              <input type="text" id="inv-search" class="input-control" placeholder="Buscar por nombre o código...">
+              <select id="inv-filter-cat" class="input-control">
+                <option value="">Todas las categorías</option>
+              </select>
+              <label class="checkbox-pill">
+                <input type="checkbox" id="inv-only-low">
+                <span>Solo stock bajo</span>
+              </label>
+            </div>
+            <button type="button" id="btn-nuevo-producto" class="btn-pos-add" style="padding: 10px 18px;">
+              + Nuevo Producto
+            </button>
+          </div>
+
+          <div class="card-header" style="margin-top: 16px;">
+            <h3 class="card-title">Catálogo de Productos</h3>
+            <span class="card-badge" id="inv-count-badge">0 productos</span>
+          </div>
+
+          <div class="cart-table-wrap">
+            <table class="cart-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Producto</th>
+                  <th>Costo</th>
+                  <th>Venta</th>
+                  <th>Margen</th>
+                  <th>Stock</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="inv-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Últimos Movimientos de Bodega</h3>
+            <span class="card-badge">Auditoría</span>
+          </div>
+          <div class="cart-table-wrap">
+            <table class="cart-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Producto</th>
+                  <th>Tipo</th>
+                  <th>Cambio Stock</th>
+                  <th>Motivo</th>
+                </tr>
+              </thead>
+              <tbody id="inv-movs-body"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
-      <section id="view-caja" class="placeholder-view hidden">
-        <h3>Módulo Cierre de Caja</h3>
-        <p>Listo para implementar en el Paso 3: apertura de turno, cuadratura de efectivo vs. Mercado Pago y cierre diario.</p>
+      <!-- VISTA 4: CIERRE DE CAJA -->
+      <section id="view-caja" class="module-stack hidden">
+        <div class="caja-grid">
+          <!-- Turno Actual -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Turno de Caja Actual</h3>
+              <span class="stock-badge" id="caja-status-badge">CERRADA</span>
+            </div>
+
+            <div id="caja-abrir-box">
+              <p class="muted-text" style="margin-bottom: 14px;">
+                Abre un turno indicando el efectivo inicial (sencillo) en caja antes de comenzar a vender.
+              </p>
+              <form id="form-abrir-caja">
+                <div class="form-group">
+                  <label for="caja-monto-inicial">Fondo inicial en efectivo (CLP)</label>
+                  <input type="number" id="caja-monto-inicial" min="0" value="20000" required>
+                </div>
+                <button type="submit" class="btn-primary">Abrir Turno de Caja</button>
+              </form>
+            </div>
+
+            <div id="caja-cerrar-box" class="hidden">
+              <p id="caja-apertura-info" class="muted-text" style="margin-bottom: 14px;"></p>
+
+              <div class="caja-kpis">
+                <div class="bodega-stat">
+                  <span class="label">Fondo Inicial</span>
+                  <span class="val" id="caja-fondo-display">$0</span>
+                </div>
+                <div class="bodega-stat">
+                  <span class="label">Efectivo Esperado</span>
+                  <span class="val" id="caja-esperado-aprox">$0</span>
+                </div>
+              </div>
+
+              <form id="form-cerrar-caja" style="margin-top: 14px;">
+                <div class="form-group">
+                  <label for="caja-total-declarado">Efectivo real contado en caja (CLP)</label>
+                  <input type="number" id="caja-total-declarado" min="0" placeholder="Ej: 45000" required>
+                </div>
+                <div class="form-group">
+                  <label for="caja-observaciones">Observaciones (opcional)</label>
+                  <input type="text" id="caja-observaciones" placeholder="Ej: Sin novedades">
+                </div>
+                <button type="submit" class="btn-primary" style="background: #0A0B0E;">
+                  Cerrar Caja y Cuadrar
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Resumen Diario de Ventas -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Resumen de Ventas del Día</h3>
+              <span class="card-badge" id="caja-diario-fecha">Hoy</span>
+            </div>
+
+            <div class="pos-total-card" style="margin-bottom: 16px;">
+              <span>TOTAL RECAUDADO HOY</span>
+              <strong id="caja-diario-total">$0</strong>
+              <small id="caja-diario-boletas" style="opacity: 0.85;">0 venta(s)</small>
+            </div>
+
+            <div class="caja-desglose">
+              <div><span>Efectivo</span><strong id="caja-diario-efectivo">$0</strong></div>
+              <div><span>Mercado Pago (Máquina)</span><strong id="caja-diario-mp">$0</strong></div>
+              <div><span>Transferencia</span><strong id="caja-diario-transf">$0</strong></div>
+              <div class="caja-ganancia"><span>Ganancia Bruta Estimada</span><strong id="caja-diario-ganancia">$0</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historial de Cierres -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Historial de Cierres de Caja</h3>
+            <span class="card-badge">Últimos turnos</span>
+          </div>
+          <div class="cart-table-wrap">
+            <table class="cart-table">
+              <thead>
+                <tr>
+                  <th>Apertura</th>
+                  <th>Responsable</th>
+                  <th>Fondo Inicial</th>
+                  <th>Esperado</th>
+                  <th>Declarado</th>
+                  <th>Diferencia</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="caja-historial-body"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -388,11 +542,107 @@
     </div>
   </div>
 
+  <!-- Modal Crear / Editar Producto -->
+  <div id="modal-producto" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 480px;">
+      <h3 id="modal-producto-title" style="margin-bottom: 16px;">Nuevo Producto</h3>
+      <form id="form-producto">
+        <input type="hidden" id="prod-id">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="prod-codigo">Código de Barras</label>
+            <input type="text" id="prod-codigo" required placeholder="Ej: 780123456799">
+          </div>
+          <div class="form-group">
+            <label for="prod-categoria">Categoría</label>
+            <select id="prod-categoria" class="input-control" style="width: 100%; padding: 12px;" required></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="prod-nombre">Nombre del Producto</label>
+          <input type="text" id="prod-nombre" required placeholder="Ej: Azúcar Iansa 1kg">
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="prod-costo">Precio Costo (CLP)</label>
+            <input type="number" id="prod-costo" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="prod-venta">Precio Venta (CLP)</label>
+            <input type="number" id="prod-venta" min="0" required>
+          </div>
+        </div>
+
+        <p id="prod-margen-preview" class="muted-text" style="margin-bottom: 12px; font-weight: 600;"></p>
+
+        <div class="form-row-2">
+          <div class="form-group" id="prod-stock-inicial-wrap">
+            <label for="prod-stock-inicial">Stock Inicial</label>
+            <input type="number" id="prod-stock-inicial" min="0" value="0">
+          </div>
+          <div class="form-group">
+            <label for="prod-stock-min">Stock Mínimo (Alerta)</label>
+            <input type="number" id="prod-stock-min" min="0" value="5" required>
+          </div>
+          <div class="form-group">
+            <label for="prod-unidad">Unidad</label>
+            <select id="prod-unidad" class="input-control" style="width: 100%; padding: 12px;">
+              <option value="UNIDAD">UNIDAD</option>
+              <option value="KG">KG</option>
+              <option value="LITRO">LITRO</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-producto" class="btn-clear-sale">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Ajuste Rápido de Stock -->
+  <div id="modal-ajuste" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="margin-bottom: 6px;">Ajuste de Stock en Bodega</h3>
+      <p id="ajuste-prod-nombre" class="muted-text" style="margin-bottom: 16px;"></p>
+      <form id="form-ajuste">
+        <input type="hidden" id="ajuste-prod-id">
+        <div class="form-group">
+          <label for="ajuste-tipo">Tipo de Movimiento</label>
+          <select id="ajuste-tipo" class="input-control" style="width: 100%; padding: 12px;" required>
+            <option value="ENTRADA_COMPRA">Entrada por Compra a Proveedor (+)</option>
+            <option value="AJUSTE_POSITIVO">Ajuste Positivo / Conteo (+)</option>
+            <option value="AJUSTE_NEGATIVO">Ajuste Negativo / Descuadre (−)</option>
+            <option value="MERMA_VENCIMIENTO">Merma / Producto Vencido (−)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="ajuste-cantidad">Cantidad</label>
+          <input type="number" id="ajuste-cantidad" min="1" required placeholder="Ej: 10">
+        </div>
+        <div class="form-group">
+          <label for="ajuste-motivo">Motivo / Factura</label>
+          <input type="text" id="ajuste-motivo" placeholder="Ej: Reposición semanal o merma">
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-ajuste" class="btn-clear-sale">Cancelar</button>
+          <button type="submit" class="btn-primary">Aplicar Ajuste</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container"></div>
 
   <script src="/js/api.js"></script>
   <script src="/js/dashboard.js"></script>
   <script src="/js/pos.js"></script>
+  <script src="/js/inventario.js"></script>
+  <script src="/js/caja.js"></script>
   <script src="/js/auth.js"></script>
 </body>
 </html>

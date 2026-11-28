@@ -62,6 +62,63 @@ const API = {
   getCajaActiva() {
     return this.request("/api/caja/activa");
   },
+
+  abrirCaja(monto_inicial) {
+    return this.request("/api/caja/abrir", {
+      method: "POST",
+      body: JSON.stringify({ monto_inicial }),
+    });
+  },
+
+  cerrarCaja(payload) {
+    return this.request("/api/caja/cerrar", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getHistorialCaja(limite = 20) {
+    return this.request(`/api/caja/historial?limite=${limite}`);
+  },
+
+  getReporteDiario() {
+    return this.request("/api/reportes/diario");
+  },
+
+  getCategorias() {
+    return this.request("/api/productos/categorias");
+  },
+
+  crearProducto(payload) {
+    return this.request("/api/productos", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  actualizarProducto(id, payload) {
+    return this.request(`/api/productos/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  desactivarProducto(id) {
+    return this.request(`/api/productos/${id}`, {
+      method: "DELETE",
+    });
+  },
+
+  registrarAjusteInventario(payload) {
+    return this.request("/api/inventario/ajuste", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getMovimientosInventario(limite = 15) {
+    return this.request(`/api/inventario/movimientos?limite=${limite}`);
+  },
 };
 
 function formatCLP(valor) {
