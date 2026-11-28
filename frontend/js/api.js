@@ -42,6 +42,26 @@ const API = {
   getBajoStock() {
     return this.request("/api/productos/bajo-stock");
   },
+
+  buscarPorCodigo(codigo) {
+    return this.request(`/api/productos/codigo/${encodeURIComponent(codigo)}`);
+  },
+
+  buscarProductos(busqueda = "") {
+    const q = busqueda ? `?busqueda=${encodeURIComponent(busqueda)}` : "";
+    return this.request(`/api/productos${q}`);
+  },
+
+  registrarVenta(payload) {
+    return this.request("/api/ventas", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getCajaActiva() {
+    return this.request("/api/caja/activa");
+  },
 };
 
 function formatCLP(valor) {

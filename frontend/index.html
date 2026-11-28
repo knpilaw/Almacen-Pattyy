@@ -247,10 +247,111 @@
         </div>
       </section>
 
-      <!-- VISTAS PLACEHOLDER PARA EL PASO 3 -->
-      <section id="view-pos" class="placeholder-view hidden">
-        <h3>Módulo Punto de Venta (POS)</h3>
-        <p>Listo para implementar en el Paso 3: lector de códigos de barras, carrito rápido, cálculo de vuelto y descuento automático de stock.</p>
+      <!-- VISTA 2: PUNTO DE VENTA (POS) -->
+      <section id="view-pos" class="pos-grid hidden">
+        <div class="pos-left">
+          <div id="pos-caja-warning" class="pos-banner-warning hidden">
+            <span>No hay un turno de caja abierto. Las ventas se registrarán sin turno asignado.</span>
+          </div>
+
+          <!-- Barra de Escáner USB / Buscador -->
+          <div class="card">
+            <div class="pos-scanner-bar">
+              <div class="scanner-input-wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                  <line x1="7" y1="12" x2="17" y2="12"></line>
+                </svg>
+                <input
+                  type="text"
+                  id="pos-barcode-input"
+                  placeholder="Escanea el código de barras o escribe el nombre del producto..."
+                  autocomplete="off"
+                >
+              </div>
+              <button type="button" id="btn-pos-buscar" class="btn-pos-add">Agregar</button>
+            </div>
+
+            <div class="quick-grid" id="pos-quick-grid"></div>
+          </div>
+
+          <!-- Carrito de Venta -->
+          <div class="card pos-cart-card">
+            <div class="card-header">
+              <h3 class="card-title">Detalle de la Venta</h3>
+              <span class="card-badge" id="pos-items-count">0 producto(s)</span>
+            </div>
+
+            <div id="pos-cart-empty" class="empty-cart-box">
+              <p>Escanea un producto con la pistola o selecciónalo arriba para comenzar.</p>
+            </div>
+
+            <div id="pos-cart-table-wrap" class="cart-table-wrap hidden">
+              <table class="cart-table">
+                <thead>
+                  <tr>
+                    <th>Producto</th>
+                    <th>Precio</th>
+                    <th>Cantidad</th>
+                    <th>Subtotal</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="pos-cart-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Derecho de Cobro -->
+        <div class="pos-right">
+          <div class="pos-total-card">
+            <span>TOTAL A PAGAR</span>
+            <strong id="pos-total-display">$0</strong>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom: 14px;">Método de Pago</h3>
+
+            <div class="pay-methods">
+              <button type="button" class="pay-method-btn active" data-method="EFECTIVO">Efectivo</button>
+              <button type="button" class="pay-method-btn" data-method="MERCADO_PAGO">Mercado Pago</button>
+              <button type="button" class="pay-method-btn" data-method="TRANSFERENCIA">Transferencia</button>
+            </div>
+
+            <div id="pos-efectivo-box" class="efectivo-box">
+              <div class="form-group">
+                <label for="pos-monto-pagado">Monto recibido (CLP)</label>
+                <input type="number" id="pos-monto-pagado" min="0" step="10" placeholder="Ej: 10000">
+              </div>
+
+              <div class="quick-cash-row">
+                <button type="button" class="quick-cash-btn" data-amount="exacto">Exacto</button>
+                <button type="button" class="quick-cash-btn" data-amount="1000">+$1.000</button>
+                <button type="button" class="quick-cash-btn" data-amount="2000">+$2.000</button>
+                <button type="button" class="quick-cash-btn" data-amount="5000">+$5.000</button>
+                <button type="button" class="quick-cash-btn" data-amount="10000">+$10.000</button>
+              </div>
+
+              <div class="vuelto-box">
+                <span>Vuelto a entregar:</span>
+                <strong id="pos-vuelto-display">$0</strong>
+              </div>
+            </div>
+
+            <div id="pos-mp-note" class="mp-note hidden">
+              Ingresa este monto manualmente en el terminal de Mercado Pago (o verifica la transferencia) y luego confirma la venta aquí para descontar el stock.
+            </div>
+
+            <div class="pos-actions">
+              <button type="button" id="btn-pos-confirmar" class="btn-confirm-sale">CONFIRMAR VENTA</button>
+              <button type="button" id="btn-pos-limpiar" class="btn-clear-sale">Limpiar Carrito</button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="view-inventario" class="placeholder-view hidden">
@@ -265,8 +366,33 @@
     </main>
   </div>
 
+  <!-- Modal Resumen Ticket de Venta -->
+  <div id="pos-ticket-modal" class="modal-backdrop hidden">
+    <div class="modal-card ticket-card">
+      <div class="ticket-header">
+        <div class="ticket-check">✓</div>
+        <h3>Venta Registrada</h3>
+        <span id="ticket-codigo" class="ticket-code">BOL-0000</span>
+      </div>
+
+      <ul id="ticket-items-list" class="ticket-items"></ul>
+
+      <div class="ticket-summary">
+        <div><span>Método de Pago</span><strong id="ticket-metodo">EFECTIVO</strong></div>
+        <div><span>Total Venta</span><strong id="ticket-total">$0</strong></div>
+        <div><span>Monto Pagado</span><strong id="ticket-pagado">$0</strong></div>
+        <div class="ticket-vuelto"><span>Vuelto</span><strong id="ticket-vuelto">$0</strong></div>
+      </div>
+
+      <button type="button" id="btn-cerrar-ticket" class="btn-primary">Nueva Venta</button>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
   <script src="/js/api.js"></script>
   <script src="/js/dashboard.js"></script>
+  <script src="/js/pos.js"></script>
   <script src="/js/auth.js"></script>
 </body>
 </html>

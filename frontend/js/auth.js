@@ -48,6 +48,24 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  // Buscador global en Topbar (salta al POS y busca/escanea)
+  const globalSearch = document.getElementById("global-search");
+  if (globalSearch) {
+    globalSearch.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && globalSearch.value.trim()) {
+        e.preventDefault();
+        const termino = globalSearch.value.trim();
+        globalSearch.value = "";
+        cambiarVista("pos");
+        const posInput = document.getElementById("pos-barcode-input");
+        if (posInput) {
+          posInput.value = termino;
+          procesarEntradaScanner(termino);
+        }
+      }
+    });
+  }
+
   // Verificar si ya existe sesión activa al recargar
   API.getPerfil()
     .then((data) => {
@@ -104,5 +122,7 @@ function cambiarVista(vista) {
 
   if (vista === "dashboard") {
     cargarDashboard();
+  } else if (vista === "pos") {
+    cargarPOS();
   }
 }
