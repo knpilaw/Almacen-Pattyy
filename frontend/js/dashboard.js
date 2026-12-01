@@ -202,3 +202,407 @@ function renderSemanaActual() {
     strip.appendChild(pill);
   }
 }
+
+// === Cuadrados Originales de Días + Gráfico Derecha + Pop-up con 2 Recuadros Dinámicos ===
+(function initSalesAnalyticsWidget() {
+  const MESES = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+  ];
+  const DIAS_CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+  let vistaActual = 'semanal'; // 'semanal' | 'mensual'
+  let fechaReferencia = new Date();
+  let fechaSeleccionada = toISODateLocal(new Date());
+  let mesSeleccionado = new Date().getMonth();
+  let ventasPorFecha = {};
+
+  const btnPrev = document.getElementById('btn-prev-period');
+  const btnNext = document.getElementById('btn-next-period');
+  const monthLabel = document.getElementById('current-month-label');
+  const btnSemanal = document.getElementById('btn-view-semanal');
+  const btnMensual = document.getElementById('btn-view-mensual');
+  const weekStrip = document.getElementById('week-strip');
+  const barsContainer = document.getElementById('sales-chart-bars');
+  const chartBoxTitle = document.getElementById('chart-box-title');
+  const summaryBox = document.getElementById('selected-period-summary');
+
+  const btnExpandChart = document.getElementById('btn-expand-chart');
+  const popupModal = document.getElementById('modal-chart-popup');
+  const btnClosePopup = document.getElementById('btn-close-chart-popup');
+  const popupTitle = document.getElementById('popup-chart-title');
+  const popupSubtitle = document.getElementById('popup-chart-subtitle');
+  const popupBarsContainer = document.getElementById('popup-sales-chart-bars');
+  const popupBtnSemanal = document.getElementById('popup-btn-semanal');
+  const popupBtnMensual = document.getElementById('popup-btn-mensual');
+
+  // Los 2 recuadros del Pop-up
+  const popupLeftTitle = document.getElementById('popup-left-title');
+  const popupLeftAmount = document.getElementById('popup-left-amount');
+  const popupLeftSub = document.getElementById('popup-left-sub');
+  const popupRightTitle = document.getElementById('popup-right-title');
+  const popupRightAmount = document.getElementById('popup-right-amount');
+  const popupRightSub = document.getElementById('popup-right-sub');
+
+  if (!barsContainer) return;
+
+  function toISODateLocal(d) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  const formatoCLP = (monto) => '$' + Math.round(monto || 0).toLocaleString('es-CL');
+
+  function getLunesDeSemana(fecha) {
+    const f = new Date(fecha);
+    const dia = f.getDay();
+    const diff = f.getDate() - dia + (dia === 0 ? -6 : 1);
+    return new Date(f.setDate(diff));
+  }
+
+  function extraerNumero(texto) {
+    if (!texto) return 0;
+    return Number(String(texto).replace(/[^\d]/g, '')) || 0;
+  }
+
+  function sincronizarConKPIsEnPantalla() {
+    const hoyKey = toISODateLocal(new Date());
+
+    const kpiVentas = extraerNumero(document.getElementById('kpi-ventas-hoy')?.textContent);
+    const kpiTx = extraerNumero(document.getElementById('kpi-transacciones')?.textContent);
+    const efectivoHoy = extraerNumero(document.getElementById('label-efectivo')?.textContent);
+    const mpHoy = extraerNumero(document.getElementById('label-mp')?.textContent);
+
+    const totalCalculado = Math.max(kpiVentas, efectivoHoy + mpHoy);
+    const txCalculadas = kpiTx > 0 ? kpiTx : (totalCalculado > 0 ? 1 : 0);
+
+    const previo = ventasPorFecha[hoyKey] || { total: 0, transacciones: 0 };
+    if (totalCalculado !== previo.total || txCalculadas !== previo.transacciones) {
+      ventasPorFecha[hoyKey] = {
+        total: totalCalculado,
+        transacciones: txCalculadas
+      };
+      renderizarTodo();
+    }
+  }
+
+  async function cargarDatosVentas() {
+    try {
+      if (typeof apiGet === 'function') {
+        const res = await apiGet('/reportes/ventas-historial');
+        if (Array.isArray(res)) {
+          res.forEach((item) => {
+            ventasPorFecha[item.fecha] = {
+              total: Number(item.total || 0),
+              transacciones: Number(item.transacciones || 0)
+            };
+          });
+        }
+      }
+    } catch (_) {}
+
+    sincronizarConKPIsEnPantalla();
+    renderizarTodo();
+  }
+
+  function renderizarTodo() {
+    if (vistaActual === 'semanal') {
+      renderizarSemanal();
+    } else {
+      renderizarMensual();
+    }
+  }
+
+  function renderizarSemanal() {
+    btnSemanal?.classList.add('active');
+    btnMensual?.classList.remove('active');
+    popupBtnSemanal?.classList.add('active');
+    popupBtnMensual?.classList.remove('active');
+
+    if (weekStrip) weekStrip.style.display = '';
+    if (chartBoxTitle) chartBoxTitle.textContent = 'Ventas de la Semana';
+
+    const lunes = getLunesDeSemana(fechaReferencia);
+    const diasSemana = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(lunes);
+      d.setDate(lunes.getDate() + i);
+      diasSemana.push(d);
+    }
+
+    const keysSemana = diasSemana.map(toISODateLocal);
+    if (!keysSemana.includes(fechaSeleccionada)) {
+      const hoyKey = toISODateLocal(new Date());
+      fechaSeleccionada = keysSemana.includes(hoyKey) ? hoyKey : keysSemana[0];
+    }
+
+    monthLabel.textContent = `${MESES[lunes.getMonth()]} ${lunes.getFullYear()}`;
+    const maxVenta = Math.max(...diasSemana.map((d) => ventasPorFecha[toISODateLocal(d)]?.total || 0), 1);
+
+    // Cálculo total de la semana (7 días)
+    let totalSemana = 0;
+    let txSemana = 0;
+    diasSemana.forEach((d) => {
+      const info = ventasPorFecha[toISODateLocal(d)] || { total: 0, transacciones: 0 };
+      totalSemana += info.total;
+      txSemana += info.transacciones;
+    });
+
+    if (weekStrip && weekStrip.children.length === 7) {
+      Array.from(weekStrip.children).forEach((cardEl, idx) => {
+        const d = diasSemana[idx];
+        const key = toISODateLocal(d);
+        cardEl.dataset.date = key;
+        cardEl.style.cursor = 'pointer';
+
+        const spans = cardEl.querySelectorAll('span, div, p');
+        const strongs = cardEl.querySelectorAll('strong, b, h4');
+        if (spans.length > 0) spans[0].textContent = DIAS_CORTO[d.getDay()];
+        if (strongs.length > 0) strongs[0].textContent = d.getDate();
+
+        const esSeleccionado = key === fechaSeleccionada;
+        cardEl.classList.toggle('active', esSeleccionado);
+        cardEl.classList.toggle('selected-day', esSeleccionado);
+      });
+    }
+
+    const generarBarrasHTML = () => diasSemana.map((d) => {
+      const key = toISODateLocal(d);
+      const info = ventasPorFecha[key] || { total: 0, transacciones: 0 };
+      const pct = info.total > 0 ? Math.max((info.total / maxVenta) * 100, 14) : 6;
+      const esSeleccionado = key === fechaSeleccionada;
+      return `
+        <div class="chart-col ${esSeleccionado ? 'selected' : ''}" data-key="${key}">
+          <span class="chart-bar-val">${formatoCLP(info.total)}</span>
+          <div class="chart-bar" style="height: ${pct}%;"></div>
+          <span class="chart-bar-label">${DIAS_CORTO[d.getDay()]} ${d.getDate()}</span>
+        </div>
+      `;
+    }).join('');
+
+    barsContainer.innerHTML = generarBarrasHTML();
+    if (popupBarsContainer) popupBarsContainer.innerHTML = generarBarrasHTML();
+    if (popupTitle) popupTitle.textContent = `Ventas Diarias — ${MESES[lunes.getMonth()]} ${lunes.getFullYear()}`;
+    if (popupSubtitle) popupSubtitle.textContent = 'Haz clic en cualquier día para comparar la venta diaria frente al total semanal';
+
+    actualizarResumenDia(fechaSeleccionada, totalSemana, txSemana);
+    enlazarEventosDias(totalSemana, txSemana);
+  }
+
+  function actualizarResumenDia(dateKey, totalSemana, txSemana) {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    const fechaObj = new Date(y, m - 1, d);
+    const etiqueta = `${DIAS_CORTO[fechaObj.getDay()]} ${d} de ${MESES[m - 1]}`;
+    const info = ventasPorFecha[dateKey] || { total: 0, transacciones: 0 };
+
+    // Actualiza la barra resumen del Dashboard principal
+    if (summaryBox) {
+      summaryBox.innerHTML = `
+        <span><strong>${etiqueta}:</strong> ${info.transacciones} venta(s)</span>
+        <strong>${formatoCLP(info.total)}</strong>
+      `;
+    }
+
+    // Actualiza los 2 recuadros del Pop-up (Izquierda: Ventas Diarias | Derecha: Venta Semanal)
+    if (popupLeftTitle) popupLeftTitle.textContent = 'Ventas Diarias';
+    if (popupLeftAmount) popupLeftAmount.textContent = formatoCLP(info.total);
+    if (popupLeftSub) popupLeftSub.textContent = `${etiqueta} (${info.transacciones} venta(s))`;
+
+    if (popupRightTitle) popupRightTitle.textContent = 'Venta Semanal';
+    if (popupRightAmount) popupRightAmount.textContent = formatoCLP(totalSemana);
+    if (popupRightSub) popupRightSub.textContent = `Acumulado semana (${txSemana} venta(s))`;
+  }
+
+  function enlazarEventosDias(totalSemana, txSemana) {
+    const seleccionarDia = (dateKey) => {
+      fechaSeleccionada = dateKey;
+
+      if (weekStrip) {
+        Array.from(weekStrip.children).forEach((el) => {
+          const match = el.dataset.date === dateKey;
+          el.classList.toggle('active', match);
+          el.classList.toggle('selected-day', match);
+        });
+      }
+
+      [barsContainer, popupBarsContainer].forEach((contenedor) => {
+        contenedor?.querySelectorAll('.chart-col').forEach((col) => {
+          col.classList.toggle('selected', col.dataset.key === dateKey);
+        });
+      });
+
+      actualizarResumenDia(dateKey, totalSemana, txSemana);
+    };
+
+    if (weekStrip) {
+      Array.from(weekStrip.children).forEach((dayEl) => {
+        dayEl.onclick = () => {
+          if (dayEl.dataset.date) seleccionarDia(dayEl.dataset.date);
+        };
+      });
+    }
+
+    [barsContainer, popupBarsContainer].forEach((contenedor) => {
+      contenedor?.querySelectorAll('.chart-col').forEach((col) => {
+        col.addEventListener('click', () => seleccionarDia(col.dataset.key));
+      });
+    });
+  }
+
+  function renderizarMensual() {
+    btnMensual?.classList.add('active');
+    btnSemanal?.classList.remove('active');
+    popupBtnMensual?.classList.add('active');
+    popupBtnSemanal?.classList.remove('active');
+
+    if (weekStrip) weekStrip.style.display = 'none';
+    if (chartBoxTitle) chartBoxTitle.textContent = 'Ventas Mensuales';
+
+    const anio = fechaReferencia.getFullYear();
+    monthLabel.textContent = `Ventas Mensuales ${anio}`;
+
+    let totalAnual = 0;
+    let txAnual = 0;
+
+    const totalesMes = MESES.map((nombre, idx) => {
+      const prefijo = `${anio}-${String(idx + 1).padStart(2, '0')}`;
+      let total = 0;
+      let transacciones = 0;
+      Object.entries(ventasPorFecha).forEach(([fecha, val]) => {
+        if (fecha.startsWith(prefijo)) {
+          total += val.total;
+          transacciones += val.transacciones;
+        }
+      });
+      totalAnual += total;
+      txAnual += transacciones;
+      return { idx, nombre, total, transacciones };
+    });
+
+    const maxMes = Math.max(...totalesMes.map((m) => m.total), 1);
+
+    const generarBarrasMensualesHTML = () => totalesMes.map((m) => {
+      const pct = m.total > 0 ? Math.max((m.total / maxMes) * 100, 14) : 6;
+      const esSeleccionado = m.idx === mesSeleccionado;
+      return `
+        <div class="chart-col ${esSeleccionado ? 'selected' : ''}" data-mes="${m.idx}">
+          <span class="chart-bar-val">${m.total > 0 ? formatoCLP(m.total) : ''}</span>
+          <div class="chart-bar" style="height: ${pct}%;"></div>
+          <span class="chart-bar-label">${m.nombre.slice(0, 3)}</span>
+        </div>
+      `;
+    }).join('');
+
+    barsContainer.innerHTML = generarBarrasMensualesHTML();
+    if (popupBarsContainer) popupBarsContainer.innerHTML = generarBarrasMensualesHTML();
+    if (popupTitle) popupTitle.textContent = `Ventas Mensuales — Año ${anio}`;
+    if (popupSubtitle) popupSubtitle.textContent = 'Haz clic en cualquier mes para comparar la venta mensual frente al total anual';
+
+    const actualizarResumenMes = (idxMes) => {
+      mesSeleccionado = idxMes;
+      const m = totalesMes[idxMes];
+      [barsContainer, popupBarsContainer].forEach((contenedor) => {
+        contenedor?.querySelectorAll('.chart-col').forEach((col) => {
+          col.classList.toggle('selected', Number(col.dataset.mes) === idxMes);
+        });
+      });
+
+      if (summaryBox) {
+        summaryBox.innerHTML = `
+          <span><strong>${m.nombre} ${anio}:</strong> ${m.transacciones} venta(s) acumulada(s)</span>
+          <strong>Total Mensual: ${formatoCLP(m.total)}</strong>
+        `;
+      }
+
+      // Actualiza los 2 recuadros del Pop-up (Izquierda: Venta del Mes | Derecha: Ventas Anuales)
+      if (popupLeftTitle) popupLeftTitle.textContent = 'Venta del Mes';
+      if (popupLeftAmount) popupLeftAmount.textContent = formatoCLP(m.total);
+      if (popupLeftSub) popupLeftSub.textContent = `${m.nombre} ${anio} (${m.transacciones} venta(s))`;
+
+      if (popupRightTitle) popupRightTitle.textContent = 'Ventas Anuales';
+      if (popupRightAmount) popupRightAmount.textContent = formatoCLP(totalAnual);
+      if (popupRightSub) popupRightSub.textContent = `Acumulado año ${anio} (${txAnual} venta(s))`;
+    };
+
+    actualizarResumenMes(mesSeleccionado);
+
+    [barsContainer, popupBarsContainer].forEach((contenedor) => {
+      contenedor?.querySelectorAll('.chart-col').forEach((col) => {
+        col.addEventListener('click', () => actualizarResumenMes(Number(col.dataset.mes)));
+      });
+    });
+  }
+
+  btnPrev?.addEventListener('click', () => {
+    if (vistaActual === 'semanal') {
+      fechaReferencia.setDate(fechaReferencia.getDate() - 7);
+    } else {
+      fechaReferencia.setFullYear(fechaReferencia.getFullYear() - 1);
+    }
+    renderizarTodo();
+  });
+
+  btnNext?.addEventListener('click', () => {
+    if (vistaActual === 'semanal') {
+      fechaReferencia.setDate(fechaReferencia.getDate() + 7);
+    } else {
+      fechaReferencia.setFullYear(fechaReferencia.getFullYear() + 1);
+    }
+    renderizarTodo();
+  });
+
+  [btnSemanal, popupBtnSemanal].forEach((btn) => {
+    btn?.addEventListener('click', () => {
+      vistaActual = 'semanal';
+      renderizarTodo();
+    });
+  });
+
+  [btnMensual, popupBtnMensual].forEach((btn) => {
+    btn?.addEventListener('click', () => {
+      vistaActual = 'mensual';
+      renderizarTodo();
+    });
+  });
+
+  monthLabel?.addEventListener('click', () => {
+    vistaActual = vistaActual === 'semanal' ? 'mensual' : 'semanal';
+    renderizarTodo();
+  });
+
+  btnExpandChart?.addEventListener('click', () => {
+    sincronizarConKPIsEnPantalla();
+    renderizarTodo();
+    popupModal?.classList.remove('hidden');
+  });
+
+  btnClosePopup?.addEventListener('click', () => {
+    popupModal?.classList.add('hidden');
+  });
+
+  popupModal?.addEventListener('click', (e) => {
+    if (e.target === popupModal) {
+      popupModal.classList.add('hidden');
+    }
+  });
+
+  const observer = new MutationObserver(() => {
+    sincronizarConKPIsEnPantalla();
+  });
+
+  ['kpi-ventas-hoy', 'kpi-transacciones', 'label-efectivo', 'label-mp'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) observer.observe(el, { childList: true, characterData: true, subtree: true });
+  });
+
+  cargarDatosVentas();
+  setTimeout(cargarDatosVentas, 500);
+  setTimeout(cargarDatosVentas, 1200);
+
+  document.querySelector('[data-view="dashboard"]')?.addEventListener('click', () => {
+    setTimeout(cargarDatosVentas, 250);
+    setTimeout(cargarDatosVentas, 800);
+  });
+})();

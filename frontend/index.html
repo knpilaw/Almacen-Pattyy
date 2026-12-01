@@ -203,10 +203,30 @@
             </div>
           </div>
 
-          <!-- Tira Semanal (Calendario de la imagen guía) -->
+          <!-- Tira Semanal (Cuadradillos originales) -->
           <div class="card">
-            <div class="week-strip-header" id="current-month-label">Noviembre 2026</div>
+            <div class="calendar-controls">
+              <div class="month-nav">
+                <button type="button" id="btn-prev-period" class="nav-arrow-btn" title="Semana / Año anterior">&#8249;</button>
+                <button type="button" id="current-month-label" class="month-title-btn" title="Cambiar entre vista diaria y mensual">
+                  Diciembre 2026
+                </button>
+                <button type="button" id="btn-next-period" class="nav-arrow-btn" title="Semana / Año siguiente">&#8250;</button>
+              </div>
+
+              <div class="view-mode-toggle">
+                <button type="button" id="btn-view-semanal" class="mode-btn active">Por Días</button>
+                <button type="button" id="btn-view-mensual" class="mode-btn">Ventas Mensuales</button>
+              </div>
+            </div>
+
+            <!-- Cuadradillos originales de los días -->
             <div class="week-strip" id="week-strip"></div>
+
+            <!-- Barra de detalle del día/mes seleccionado -->
+            <div class="selected-period-summary" id="selected-period-summary">
+              <span>Haz clic en un día para ver sus ventas.</span>
+            </div>
           </div>
         </div>
 
@@ -242,6 +262,26 @@
 
             <div class="stock-alert-list" id="stock-alert-list">
               <div class="empty-state">Todo el inventario tiene stock saludable.</div>
+            </div>
+          </div>
+
+          <!-- RECUADRO EXTRA A LA DERECHA: Gráfico de Ventas Sincronizado -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" id="chart-box-title">Ventas de la Semana</h3>
+              <button type="button" id="btn-expand-chart" class="btn-expand-chart" title="Agrandar gráfico">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+                Ampliar
+              </button>
+            </div>
+
+            <div class="sales-chart-box">
+              <div class="sales-chart-bars" id="sales-chart-bars"></div>
             </div>
           </div>
         </div>
@@ -518,6 +558,45 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Pop-up Modal: Gráfico Ampliado con 2 Recuadros Inferiores -->
+  <div id="modal-chart-popup" class="modal-backdrop hidden">
+    <div class="modal-card chart-popup-card">
+      <div class="chart-popup-header">
+        <div>
+          <h3 id="popup-chart-title" style="margin-bottom: 2px;">Detalle Gráfico de Ventas</h3>
+          <p class="muted-text" id="popup-chart-subtitle" style="font-size: 13px;">Haz clic sobre cualquier barra para inspeccionar el período</p>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="view-mode-toggle">
+            <button type="button" id="popup-btn-semanal" class="mode-btn active">Por Días</button>
+            <button type="button" id="popup-btn-mensual" class="mode-btn">Ventas Mensuales</button>
+          </div>
+          <button type="button" id="btn-close-chart-popup" class="btn-close-popup" title="Cerrar">✕</button>
+        </div>
+      </div>
+
+      <div class="popup-chart-stage">
+        <div class="sales-chart-bars popup-bars" id="popup-sales-chart-bars"></div>
+      </div>
+
+      <!-- 2 Recuadros Inferiores Dinámicos (Ventas Diarias / Venta Semanal o Venta del Mes / Ventas Anuales) -->
+      <div class="popup-dual-cards" id="popup-dual-cards">
+        <div class="popup-metric-box primary-box">
+          <span class="metric-box-title" id="popup-left-title">Ventas Diarias</span>
+          <strong class="metric-box-amount" id="popup-left-amount">$0</strong>
+          <small class="metric-box-sub" id="popup-left-sub">0 venta(s) registrada(s)</small>
+        </div>
+
+        <div class="popup-metric-box secondary-box">
+          <span class="metric-box-title" id="popup-right-title">Venta Semanal</span>
+          <strong class="metric-box-amount" id="popup-right-amount">$0</strong>
+          <small class="metric-box-sub" id="popup-right-sub">Acumulado de la semana</small>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Modal Resumen Ticket de Venta -->
