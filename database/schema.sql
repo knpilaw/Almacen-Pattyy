@@ -117,5 +117,9 @@ CREATE TABLE IF NOT EXISTS movimientos_inventario (
 CREATE INDEX IF NOT EXISTS idx_productos_codigo_barra ON productos(codigo_barra);
 CREATE INDEX IF NOT EXISTS idx_productos_categoria ON productos(categoria_id);
 CREATE INDEX IF NOT EXISTS idx_ventas_fecha ON ventas(fecha_hora);
+CREATE INDEX IF NOT EXISTS idx_ventas_cierre_caja ON ventas(cierre_caja_id);
+CREATE INDEX IF NOT EXISTS idx_ventas_estado_fecha ON ventas(estado, fecha_hora);
 CREATE INDEX IF NOT EXISTS idx_detalle_ventas_producto ON detalle_ventas(producto_id);
+CREATE INDEX IF NOT EXISTS idx_detalle_ventas_venta ON detalle_ventas(venta_id);
 CREATE INDEX IF NOT EXISTS idx_movimientos_producto ON movimientos_inventario(producto_id);
+CREATE INDEX IF NOT EXISTS idx_movimientos_fecha ON movimientos_inventario(fecha_hora);

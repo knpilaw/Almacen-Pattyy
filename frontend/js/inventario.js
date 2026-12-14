@@ -33,7 +33,7 @@ async function cargarInventario() {
 }
 
 function inicializarEventosInventario() {
-  document.getElementById("inv-search").addEventListener("input", aplicarFiltrosInventario);
+  document.getElementById("inv-search").addEventListener("input", debounce(aplicarFiltrosInventario, 250));
   document.getElementById("inv-filter-cat").addEventListener("change", aplicarFiltrosInventario);
   document.getElementById("inv-only-low").addEventListener("change", aplicarFiltrosInventario);
 

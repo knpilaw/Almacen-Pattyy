@@ -49,7 +49,13 @@ class ProductoService:
             conn.close()
 
     @staticmethod
-    def listar_todos(solo_activos: bool = True, categoria_id: Optional[int] = None, busqueda: Optional[str] = None) -> List[Producto]:
+    def listar_todos(
+        solo_activos: bool = True,
+        categoria_id: Optional[int] = None,
+        busqueda: Optional[str] = None,
+        limit: Optional[int] = None,
+        offset: int = 0,
+    ) -> List[Producto]:
         conn = get_db_connection()
         try:
             cursor = conn.cursor()
@@ -74,6 +80,9 @@ class ProductoService:
                 params.extend([termino, termino])
 
             query += " ORDER BY p.nombre ASC"
+            if limit is not None and limit > 0:
+                query += " LIMIT ? OFFSET ?"
+                params.extend([limit, max(0, offset)])
             cursor.execute(query, tuple(params))
             return [Producto.from_row(r) for r in cursor.fetchall()]
         finally:

@@ -13,11 +13,15 @@ def listar_productos():
     categoria_id = request.args.get("categoria_id", type=int)
     busqueda = request.args.get("busqueda", type=str)
     solo_activos = request.args.get("activos", default="true").lower() == "true"
+    limite = request.args.get("limite", type=int)
+    offset = request.args.get("offset", default=0, type=int)
 
     prods = ProductoService.listar_todos(
         solo_activos=solo_activos,
         categoria_id=categoria_id,
         busqueda=busqueda,
+        limit=limite,
+        offset=offset,
     )
     return jsonify([p.to_dict() for p in prods]), 200
 

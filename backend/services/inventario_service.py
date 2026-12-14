@@ -84,7 +84,11 @@ class InventarioService:
             conn.close()
 
     @staticmethod
-    def listar_movimientos(producto_id: Optional[int] = None, limit: int = 100) -> List[MovimientoInventario]:
+    def listar_movimientos(
+        producto_id: Optional[int] = None,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> List[MovimientoInventario]:
         conn = get_db_connection()
         try:
             cursor = conn.cursor()
@@ -99,8 +103,8 @@ class InventarioService:
                 query += " WHERE m.producto_id = ?"
                 params.append(producto_id)
 
-            query += " ORDER BY m.fecha_hora DESC LIMIT ?"
-            params.append(limit)
+            query += " ORDER BY m.fecha_hora DESC LIMIT ? OFFSET ?"
+            params.extend([limit, max(0, offset)])
 
             cursor.execute(query, tuple(params))
             return [MovimientoInventario.from_row(r) for r in cursor.fetchall()]

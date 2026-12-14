@@ -74,20 +74,23 @@ function inicializarEventosPOS() {
     }
   });
 
-  // Búsqueda en vivo mientras escribe texto
-  inputScanner.addEventListener("input", () => {
-    const term = inputScanner.value.trim().toLowerCase();
-    if (!term) {
-      renderAccesoRapidoPOS(posState.productosCatalogo);
-      return;
-    }
-    const filtrados = posState.productosCatalogo.filter(
-      (p) =>
-        p.nombre.toLowerCase().includes(term) ||
-        p.codigo_barra.toLowerCase().includes(term)
-    );
-    renderAccesoRapidoPOS(filtrados);
-  });
+  // Búsqueda en vivo con debounce (250ms) para mejor rendimiento en equipos modestos
+  inputScanner.addEventListener(
+    "input",
+    debounce(() => {
+      const term = inputScanner.value.trim().toLowerCase();
+      if (!term) {
+        renderAccesoRapidoPOS(posState.productosCatalogo);
+        return;
+      }
+      const filtrados = posState.productosCatalogo.filter(
+        (p) =>
+          p.nombre.toLowerCase().includes(term) ||
+          p.codigo_barra.toLowerCase().includes(term)
+      );
+      renderAccesoRapidoPOS(filtrados);
+    }, 250)
+  );
 
   btnBuscar.addEventListener("click", () => {
     procesarEntradaScanner(inputScanner.value);

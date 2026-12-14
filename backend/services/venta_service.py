@@ -237,7 +237,7 @@ class VentaService:
             conn.close()
 
     @staticmethod
-    def listar_recientes(limit: int = 50) -> List[Venta]:
+    def listar_recientes(limit: int = 50, offset: int = 0) -> List[Venta]:
         conn = get_db_connection()
         try:
             cursor = conn.cursor()
@@ -247,9 +247,9 @@ class VentaService:
                 FROM ventas v
                 JOIN usuarios u ON v.usuario_id = u.id
                 ORDER BY v.fecha_hora DESC
-                LIMIT ?
+                LIMIT ? OFFSET ?
                 """,
-                (limit,),
+                (limit, max(0, offset)),
             )
             ventas = [Venta.from_row(r) for r in cursor.fetchall()]
             return ventas

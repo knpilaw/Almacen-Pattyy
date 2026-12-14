@@ -41,7 +41,8 @@ def registrar_venta():
 @venta_bp.route("", methods=["GET"])
 def listar_ventas():
     limite = request.args.get("limite", default=50, type=int)
-    ventas = VentaService.listar_recientes(limit=limite)
+    offset = request.args.get("offset", default=0, type=int)
+    ventas = VentaService.listar_recientes(limit=limite, offset=offset)
     return jsonify([v.to_dict() for v in ventas]), 200
 
 

@@ -43,5 +43,6 @@ def registrar_ajuste():
 def listar_movimientos():
     prod_id = request.args.get("producto_id", type=int)
     limite = request.args.get("limite", default=100, type=int)
-    movs = InventarioService.listar_movimientos(producto_id=prod_id, limit=limite)
+    offset = request.args.get("offset", default=0, type=int)
+    movs = InventarioService.listar_movimientos(producto_id=prod_id, limit=limite, offset=offset)
     return jsonify([m.to_dict() for m in movs]), 200
