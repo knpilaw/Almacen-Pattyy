@@ -11,12 +11,10 @@ INSERT INTO categorias (nombre, descripcion) VALUES
 ('Aseo y Limpieza', 'Detergentes, cloro, lavalozas, papel higiénico y toallas');
 
 -- 2. Usuarios por defecto (Contraseña temporal: 'admin123' y 'cajero123')
--- Se almacenan hashes seguros SHA-256
--- admin123: 240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9
--- cajero123: 1ed4353e845e2e537e017c0fac3a0d402d231809b7989e90da15191c1148a93f
+-- Se almacenan hashes PBKDF2-HMAC-SHA256 con salt (200.000 iteraciones)
 INSERT INTO usuarios (nombre_usuario, password_hash, nombre_completo, rol, activo) VALUES
-('patricia', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'Patricia Painén (Dueña)', 'ADMINISTRADOR', 1),
-('cajero', '1ed4353e845e2e537e017c0fac3a0d402d231809b7989e90da15191c1148a93f', 'Cajero Turno', 'CAJERO', 1);
+('patricia', 'pbkdf2$200000$290e3ad88880bbd1582534f326a32a89$1fb503fd1598a654b54036c4b44e604a53b9dca5a4959a86bd426ccd593c136f', 'Patricia Painén (Dueña)', 'ADMINISTRADOR', 1),
+('cajero', 'pbkdf2$200000$daaae54a0221b4560ab8dc80b4dba11a$68c69680a4064706115554b1d8766f4be47263603fb6e5a31536983c546af994', 'Cajero Turno', 'CAJERO', 1);
 
 -- 3. Catálogo inicial de productos frecuentes en el almacén
 -- Precios expresados en Pesos Chilenos (CLP)

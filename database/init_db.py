@@ -15,13 +15,9 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from backend.config import get_db_path, SCHEMA_PATH, SEED_PATH
+from backend.services.auth_service import hash_password
 
 DB_PATH = get_db_path()
-
-
-def hash_password(password: str) -> str:
-    """Genera hash SHA-256 para contraseñas de usuarios."""
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
 
 def inicializar_bd(db_path: str = None, cargar_seed: bool = True):
