@@ -14,16 +14,18 @@ async function cargarCaja() {
   }
 
   try {
-    const [activa, diario, historial] = await Promise.all([
+    const [activa, diario, historial, ventasRecientes] = await Promise.all([
       API.getCajaActiva(),
       API.getReporteDiario(),
       API.getHistorialCaja(15),
+      API.getVentasRecientes(20).catch(() => []),
     ]);
 
     cajaState.cajaActiva = activa && activa.abierta ? activa : null;
     renderEstadoCaja(cajaState.cajaActiva, diario);
     renderResumenDiarioCaja(diario);
     renderHistorialCierres(historial);
+    renderUltimasVentasCaja(ventasRecientes);
   } catch (err) {
     mostrarToast(`Error cargando datos de caja: ${err.message}`, "error");
   }
@@ -157,6 +159,64 @@ function renderHistorialCierres(cierres) {
     tr.appendChild(tdDecl);
     tr.appendChild(tdDif);
     tr.appendChild(tdEst);
+    tbody.appendChild(tr);
+  });
+}
+
+function renderUltimasVentasCaja(ventas) {
+  const tbody = document.getElementById("caja-ventas-body");
+  if (!tbody) return;
+  tbody.textContent = "";
+
+  if (!ventas || ventas.length === 0) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 6;
+    td.className = "empty-state";
+    td.textContent = "Aún no hay ventas registradas.";
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    return;
+  }
+
+  ventas.forEach((v) => {
+    const tr = document.createElement("tr");
+
+    const tdBol = document.createElement("td");
+    tdBol.className = "mono-code";
+    tdBol.textContent = v.codigo_boleta || `#${v.id}`;
+
+    const tdFecha = document.createElement("td");
+    tdFecha.textContent = v.fecha_hora || "-";
+
+    const tdCajero = document.createElement("td");
+    tdCajero.textContent = v.usuario_nombre || "-";
+
+    const tdMetodo = document.createElement("td");
+    tdMetodo.textContent = (v.metodo_pago || "").replace(/_/g, " ");
+
+    const tdTotal = document.createElement("td");
+    tdTotal.style.fontWeight = "700";
+    tdTotal.textContent = formatCLP(v.total);
+
+    const tdAcc = document.createElement("td");
+    const btnReimp = document.createElement("button");
+    btnReimp.type = "button";
+    btnReimp.className = "btn-sm btn-sm-blue";
+    btnReimp.textContent = "Reimprimir";
+    btnReimp.addEventListener("click", () => {
+      if (typeof imprimirTicket === "function") {
+        imprimirTicket(v.id);
+      }
+    });
+    tdAcc.appendChild(btnReimp);
+
+    tr.appendChild(tdBol);
+    tr.appendChild(tdFecha);
+    tr.appendChild(tdCajero);
+    tr.appendChild(tdMetodo);
+    tr.appendChild(tdTotal);
+    tr.appendChild(tdAcc);
     tbody.appendChild(tr);
   });
 }

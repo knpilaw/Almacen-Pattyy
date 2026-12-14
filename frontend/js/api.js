@@ -59,6 +59,25 @@ const API = {
     });
   },
 
+  getVentasRecientes(limite = 20) {
+    return this.request(`/api/ventas?limite=${limite}`);
+  },
+
+  getTicketVenta(ventaId) {
+    return this.request(`/api/ventas/${ventaId}/ticket`);
+  },
+
+  getConfigTicket() {
+    return this.request("/api/config/ticket");
+  },
+
+  guardarConfigTicket(payload) {
+    return this.request("/api/config/ticket", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
   getCajaActiva() {
     return this.request("/api/caja/activa");
   },

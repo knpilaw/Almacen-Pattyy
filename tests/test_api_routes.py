@@ -67,6 +67,31 @@ def test_api_routes_flow():
     assert resp.status_code == 200
     print("  [✓] GET /api/reportes/mas-vendidos -> 200 OK")
 
+    # 7. Configuración de ticket y ticket de venta
+    resp = client.get("/api/config/ticket")
+    assert resp.status_code == 200
+    cfg_ticket = json.loads(resp.data)
+    assert cfg_ticket["ticket_ancho_mm"] in (58, 80)
+
+    resp = client.put("/api/config/ticket", json={"ticket_ancho_mm": 58, "ticket_auto_imprimir": True})
+    assert resp.status_code == 200
+    assert json.loads(resp.data)["ticket_ancho_mm"] == 58
+
+    resp = client.post(
+        "/api/ventas",
+        json={"items": [{"producto_id": prod["id"], "cantidad": 1}], "metodo_pago": "EFECTIVO", "monto_pagado": 5000},
+    )
+    assert resp.status_code == 201
+    venta_id = json.loads(resp.data)["venta"]["id"]
+
+    resp = client.get(f"/api/ventas/{venta_id}/ticket")
+    assert resp.status_code == 200
+    ticket = json.loads(resp.data)
+    assert ticket["ticket_ancho_mm"] == 58
+    assert "nombre_local" in ticket
+    assert len(ticket["detalles"]) == 1
+    print("  [✓] GET /api/ventas/<id>/ticket y /api/config/ticket -> 200 OK")
+
     print("\n=======================================================")
     print("  ¡TODOS LOS ENDPOINTS HTTP API FUNCIONAN CORRECTAMENTE!")
     print("=======================================================\n")

@@ -37,6 +37,29 @@ function inicializarEventosInventario() {
   document.getElementById("inv-filter-cat").addEventListener("change", aplicarFiltrosInventario);
   document.getElementById("inv-only-low").addEventListener("change", aplicarFiltrosInventario);
 
+  // Escaneo rápido de código de barras en inventario (entrada de mercadería / alta)
+  const scanInput = document.getElementById("inv-scan-input");
+  if (scanInput) {
+    scanInput.addEventListener("keydown", async (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      const codigo = scanInput.value.trim();
+      if (!codigo) return;
+      scanInput.value = "";
+      try {
+        const prod = await API.buscarPorCodigo(codigo);
+        if (typeof reproducirBeep === "function") reproducirBeep("ok");
+        abrirModalAjuste(prod, "ENTRADA_COMPRA");
+      } catch {
+        if (typeof reproducirBeep === "function") reproducirBeep("error");
+        mostrarToast(`Código "${codigo}" no existe. Completa el alta del producto.`, "info");
+        abrirModalProducto(null);
+        document.getElementById("prod-codigo").value = codigo;
+        setTimeout(() => document.getElementById("prod-nombre").focus(), 60);
+      }
+    });
+  }
+
   document.getElementById("btn-nuevo-producto").addEventListener("click", () => {
     abrirModalProducto(null);
   });
@@ -287,12 +310,16 @@ async function desactivarProductoConfirm(prod) {
   }
 }
 
-function abrirModalAjuste(prod) {
+function abrirModalAjuste(prod, tipoPredeterminado = null) {
   document.getElementById("form-ajuste").reset();
   document.getElementById("ajuste-prod-id").value = prod.id;
   document.getElementById("ajuste-prod-nombre").textContent =
     `${prod.nombre} (Stock actual: ${prod.stock_actual} u.)`;
+  if (tipoPredeterminado) {
+    document.getElementById("ajuste-tipo").value = tipoPredeterminado;
+  }
   document.getElementById("modal-ajuste").classList.remove("hidden");
+  setTimeout(() => document.getElementById("ajuste-cantidad").focus(), 60);
 }
 
 async function guardarAjusteSubmit(e) {

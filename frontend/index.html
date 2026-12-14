@@ -397,6 +397,16 @@
       <!-- VISTA 3: INVENTARIO Y BODEGA -->
       <section id="view-inventario" class="module-stack hidden">
         <div class="card">
+          <div class="inv-toolbar" style="margin-bottom: 12px;">
+            <div class="scanner-input-wrap" style="flex: 1;">
+              <input
+                type="text"
+                id="inv-scan-input"
+                placeholder="Escanea código de barras + Enter para entrada rápida de mercadería o alta..."
+                autocomplete="off"
+              >
+            </div>
+          </div>
           <div class="inv-toolbar">
             <div class="inv-filters">
               <input type="text" id="inv-search" class="input-control" placeholder="Buscar por nombre o código...">
@@ -556,6 +566,29 @@
             </table>
           </div>
         </div>
+
+        <!-- Últimas Ventas (Reimpresión de Boletas) -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Últimas Ventas (Reimpresión de Boletas)</h3>
+            <span class="card-badge">Últimas 20</span>
+          </div>
+          <div class="cart-table-wrap">
+            <table class="cart-table">
+              <thead>
+                <tr>
+                  <th>Boleta</th>
+                  <th>Fecha</th>
+                  <th>Cajero</th>
+                  <th>Método</th>
+                  <th>Total</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="caja-ventas-body"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -617,7 +650,10 @@
         <div class="ticket-vuelto"><span>Vuelto</span><strong id="ticket-vuelto">$0</strong></div>
       </div>
 
-      <button type="button" id="btn-cerrar-ticket" class="btn-primary">Nueva Venta</button>
+      <div class="modal-actions" style="margin-top: 12px;">
+        <button type="button" id="btn-imprimir-ticket" class="btn-clear-sale">Imprimir Boleta</button>
+        <button type="button" id="btn-cerrar-ticket" class="btn-primary">Nueva Venta</button>
+      </div>
     </div>
   </div>
 
@@ -718,6 +754,7 @@
   <div id="toast-container" class="toast-container"></div>
 
   <script src="/js/api.js"></script>
+  <script src="/js/ticket.js"></script>
   <script src="/js/dashboard.js"></script>
   <script src="/js/pos.js"></script>
   <script src="/js/inventario.js"></script>

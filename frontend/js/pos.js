@@ -7,6 +7,7 @@ const posState = {
   carrito: [], // [{ id, codigo_barra, nombre, precio_venta, stock_actual, cantidad }]
   productosCatalogo: [],
   metodoPago: "EFECTIVO",
+  ultimaVentaId: null,
   inicializado: false,
 };
 
@@ -35,6 +36,7 @@ async function cargarPOS() {
     const [productos, caja] = await Promise.all([
       API.buscarProductos(""),
       API.getCajaActiva().catch(() => ({ abierta: false })),
+      typeof cargarConfigTicket === "function" ? cargarConfigTicket() : Promise.resolve(),
     ]);
 
     posState.productosCatalogo = productos;
@@ -133,6 +135,44 @@ function inicializarEventosPOS() {
     document.getElementById("pos-ticket-modal").classList.add("hidden");
     enfocarEscaner();
   });
+
+  const btnImprimirTicket = document.getElementById("btn-imprimir-ticket");
+  if (btnImprimirTicket) {
+    btnImprimirTicket.addEventListener("click", () => {
+      if (posState.ultimaVentaId && typeof imprimirTicket === "function") {
+        imprimirTicket(posState.ultimaVentaId);
+      }
+    });
+  }
+
+  // Re-enfocar escáner al hacer clic en áreas vacías del POS
+  const viewPos = document.getElementById("view-pos");
+  if (viewPos) {
+    viewPos.addEventListener("click", (e) => {
+      const target = e.target;
+      if (
+        target.closest("input, select, textarea, button, a") ||
+        !document.getElementById("pos-ticket-modal").classList.contains("hidden")
+      ) {
+        return;
+      }
+      enfocarEscaner();
+    });
+  }
+
+  // Re-enfocar escáner cuando la ventana vuelve a tomar foco
+  window.addEventListener("focus", () => {
+    const posEl = document.getElementById("view-pos");
+    const ticketModal = document.getElementById("pos-ticket-modal");
+    if (
+      posEl &&
+      !posEl.classList.contains("hidden") &&
+      ticketModal &&
+      ticketModal.classList.contains("hidden")
+    ) {
+      enfocarEscaner();
+    }
+  });
 }
 
 async function procesarEntradaScanner(valorCrudo) {
@@ -165,6 +205,7 @@ async function procesarEntradaScanner(valorCrudo) {
       renderAccesoRapidoPOS(matches);
       mostrarToast(`Se encontraron ${matches.length} productos. Selecciona uno abajo.`, "info");
     } else {
+      if (typeof reproducirBeep === "function") reproducirBeep("error");
       mostrarToast(`No se encontró ningún producto con "${codigo}".`, "error");
       inputScanner.select();
     }
@@ -173,17 +214,21 @@ async function procesarEntradaScanner(valorCrudo) {
 
 function agregarAlCarrito(producto) {
   if (producto.stock_actual <= 0) {
+    if (typeof reproducirBeep === "function") reproducirBeep("error");
     mostrarToast(`Sin stock disponible para "${producto.nombre}".`, "error");
+    enfocarEscaner();
     return;
   }
 
   const existente = posState.carrito.find((item) => item.id === producto.id);
   if (existente) {
     if (existente.cantidad + 1 > producto.stock_actual) {
+      if (typeof reproducirBeep === "function") reproducirBeep("error");
       mostrarToast(
         `Stock máximo alcanzado para "${producto.nombre}" (${producto.stock_actual} u.).`,
         "error"
       );
+      enfocarEscaner();
       return;
     }
     existente.cantidad += 1;
@@ -198,8 +243,10 @@ function agregarAlCarrito(producto) {
     });
   }
 
+  if (typeof reproducirBeep === "function") reproducirBeep("ok");
   mostrarToast(`+1 ${producto.nombre}`, "success");
   renderCarritoPOS();
+  enfocarEscaner();
 }
 
 function cambiarCantidadCarrito(productoId, delta) {
@@ -462,6 +509,7 @@ async function confirmarVentaPOS() {
 }
 
 function mostrarTicketVenta(venta) {
+  posState.ultimaVentaId = venta.id;
   document.getElementById("ticket-codigo").textContent = venta.codigo_boleta;
   document.getElementById("ticket-metodo").textContent = venta.metodo_pago.replace("_", " ");
   document.getElementById("ticket-total").textContent = formatCLP(venta.total);
@@ -482,4 +530,12 @@ function mostrarTicketVenta(venta) {
   });
 
   document.getElementById("pos-ticket-modal").classList.remove("hidden");
+
+  if (
+    window.ticketConfig &&
+    window.ticketConfig.ticket_auto_imprimir &&
+    typeof imprimirTicket === "function"
+  ) {
+    imprimirTicket(venta.id);
+  }
 }

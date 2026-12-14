@@ -3,6 +3,7 @@ Rutas para transacciones de venta en el POS
 """
 
 from flask import Blueprint, jsonify, request, session
+from ..config import load_config
 from ..services.venta_service import VentaService
 
 venta_bp = Blueprint("ventas", __name__, url_prefix="/api/ventas")
@@ -52,3 +53,15 @@ def obtener_venta(venta_id):
     if not venta:
         return jsonify({"error": "Venta no encontrada."}), 404
     return jsonify(venta.to_dict()), 200
+
+
+@venta_bp.route("/<int:venta_id>/ticket", methods=["GET"])
+def obtener_ticket_venta(venta_id):
+    venta = VentaService.obtener_por_id(venta_id)
+    if not venta:
+        return jsonify({"error": "Venta no encontrada."}), 404
+    cfg = load_config()
+    datos = venta.to_dict()
+    datos["nombre_local"] = cfg.get("nombre_local", "Minimarket Patty")
+    datos["ticket_ancho_mm"] = int(cfg.get("ticket_ancho_mm", 80))
+    return jsonify(datos), 200
