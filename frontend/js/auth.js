@@ -112,7 +112,7 @@ function cambiarVista(vista) {
     btn.classList.toggle("active", btn.dataset.view === vista);
   });
 
-  const vistas = ["dashboard", "pos", "inventario", "caja"];
+  const vistas = ["dashboard", "pos", "inventario", "caja", "respaldos"];
   vistas.forEach((v) => {
     const el = document.getElementById(`view-${v}`);
     if (el) {
@@ -128,5 +128,7 @@ function cambiarVista(vista) {
     cargarInventario();
   } else if (vista === "caja") {
     cargarCaja();
+  } else if (vista === "respaldos") {
+    cargarRespaldos();
   }
 }

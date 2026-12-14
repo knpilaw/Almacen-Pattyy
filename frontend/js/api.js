@@ -138,6 +138,43 @@ const API = {
   getMovimientosInventario(limite = 15) {
     return this.request(`/api/inventario/movimientos?limite=${limite}`);
   },
+
+  getRespaldos() {
+    return this.request("/api/respaldos");
+  },
+
+  crearRespaldo(motivo = "manual") {
+    return this.request("/api/respaldos", {
+      method: "POST",
+      body: JSON.stringify({ motivo }),
+    });
+  },
+
+  restaurarRespaldo(archivo) {
+    return this.request("/api/respaldos/restaurar", {
+      method: "POST",
+      body: JSON.stringify({ archivo }),
+    });
+  },
+
+  getConfigRespaldos() {
+    return this.request("/api/respaldos/config");
+  },
+
+  guardarConfigRespaldos(payload) {
+    return this.request("/api/respaldos/config", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  conectarDrive() {
+    return this.request("/api/respaldos/drive/conectar", { method: "POST" });
+  },
+
+  desconectarDrive() {
+    return this.request("/api/respaldos/drive/desconectar", { method: "POST" });
+  },
 };
 
 function formatCLP(valor) {

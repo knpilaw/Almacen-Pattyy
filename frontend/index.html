@@ -87,6 +87,15 @@
           </svg>
           Cierre de Caja
         </button>
+
+        <button type="button" class="nav-item" data-view="respaldos" data-role="ADMINISTRADOR">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          Respaldos y Config
+        </button>
       </nav>
 
       <button type="button" id="btn-logout" class="btn-logout">
@@ -590,6 +599,121 @@
           </div>
         </div>
       </section>
+
+      <!-- VISTA 5: RESPALDOS Y CONFIGURACIÓN (SOLO ADMIN) -->
+      <section id="view-respaldos" class="module-stack hidden">
+        <div class="caja-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Respaldo Local y Boletas</h3>
+              <span class="card-badge" id="resp-ultimo-fecha">Sin respaldos</span>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+              <button type="button" id="btn-respaldar-ahora" class="btn-primary">
+                Respaldar Ahora
+              </button>
+            </div>
+
+            <form id="form-config-respaldos">
+              <div class="form-group">
+                <label for="resp-carpeta-input">Carpeta de Respaldo Local (puede ser otra partición, ej: D:\Respaldos)</label>
+                <div style="display: flex; gap: 8px;">
+                  <input type="text" id="resp-carpeta-input" required style="flex: 1;">
+                  <button type="button" id="btn-elegir-carpeta" class="btn-sm btn-sm-blue">Elegir carpeta</button>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="resp-keep-daily">Conservar últimos (diarios)</label>
+                  <input type="number" id="resp-keep-daily" min="1" max="365" value="14">
+                </div>
+                <div class="form-group">
+                  <label for="resp-keep-weekly">Conservar semanales</label>
+                  <input type="number" id="resp-keep-weekly" min="0" max="104" value="8">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="resp-nombre-local">Nombre del Local (encabezado boleta)</label>
+                <input type="text" id="resp-nombre-local" placeholder="Almacén LA YEMA - Minimarket Patty">
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="resp-ticket-ancho">Ancho Impresora Térmica</label>
+                  <select id="resp-ticket-ancho" class="input-control" style="width: 100%; padding: 12px;">
+                    <option value="80">80 mm (Estándar)</option>
+                    <option value="58">58 mm (Compacta)</option>
+                  </select>
+                </div>
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                  <label class="checkbox-pill" style="width: 100%; justify-content: flex-start;">
+                    <input type="checkbox" id="resp-ticket-auto">
+                    <span>Imprimir automáticamente al vender</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="checkbox-pill">
+                  <input type="checkbox" id="resp-gdrive-enabled">
+                  <span>Subir respaldos automáticamente a Google Drive</span>
+                </label>
+              </div>
+
+              <button type="submit" class="btn-primary">Guardar Configuración</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Respaldo en la Nube (Google Drive)</h3>
+              <span class="stock-badge low" id="resp-drive-badge">DESCONECTADO</span>
+            </div>
+
+            <p id="resp-drive-msg" class="muted-text" style="margin-bottom: 10px;"></p>
+            <p id="resp-drive-pendientes" class="muted-text" style="margin-bottom: 16px; font-weight: 600;"></p>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="button" id="btn-drive-conectar" class="btn-primary" style="width: auto;">
+                Conectar Google Drive
+              </button>
+              <button type="button" id="btn-drive-desconectar" class="btn-clear-sale hidden" style="width: auto;">
+                Desconectar
+              </button>
+            </div>
+
+            <p class="muted-text" style="margin-top: 16px; font-size: 0.85rem;">
+              Los respaldos se suben comprimidos a la carpeta <strong>MinimarketPatty_Respaldos</strong> en tu Google Drive.
+              Si no hay conexión a internet, quedan en cola y se suben automáticamente al reconectar.
+              Consulta <code>docs/RESPALDOS.md</code> para la configuración inicial de <code>credentials.json</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Respaldos Locales Disponibles</h3>
+            <span class="card-badge">Restauración</span>
+          </div>
+          <div class="cart-table-wrap">
+            <table class="cart-table">
+              <thead>
+                <tr>
+                  <th>Archivo</th>
+                  <th>Fecha</th>
+                  <th>Motivo</th>
+                  <th>Tamaño</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="resp-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -759,6 +883,7 @@
   <script src="/js/pos.js"></script>
   <script src="/js/inventario.js"></script>
   <script src="/js/caja.js"></script>
+  <script src="/js/respaldos.js"></script>
   <script src="/js/auth.js"></script>
 </body>
 </html>

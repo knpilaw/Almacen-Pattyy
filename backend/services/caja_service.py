@@ -135,7 +135,14 @@ class CajaService:
                 ),
             )
             conn.commit()
-            return CajaService.obtener_por_id(cierre_id)
+            cierre_actualizado = CajaService.obtener_por_id(cierre_id)
+            # Disparar respaldo automático en segundo plano sin afectar el cierre
+            try:
+                from .backup_service import BackupService
+                BackupService.crear_respaldo_en_background(motivo="cierre_caja")
+            except Exception:
+                pass
+            return cierre_actualizado
         finally:
             conn.close()
 
