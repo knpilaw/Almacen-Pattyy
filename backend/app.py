@@ -5,16 +5,13 @@ Servidor local y offline para Punto de Venta e Inventario.
 
 import os
 from flask import Flask, jsonify, send_from_directory
+from .config import FRONTEND_DIR, get_secret_key
 from .routes.auth_routes import auth_bp
 from .routes.producto_routes import producto_bp
 from .routes.venta_routes import venta_bp
 from .routes.caja_routes import caja_bp
 from .routes.inventario_routes import inventario_bp
 from .routes.reporte_routes import reporte_bp
-
-# Ruta base del proyecto
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
 
 
 def create_app() -> Flask:
@@ -25,7 +22,7 @@ def create_app() -> Flask:
     )
 
     # Configuración de sesión y seguridad
-    app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "minimarket-patty-secret-key-2026")
+    app.config["SECRET_KEY"] = get_secret_key()
     app.config["JSON_AS_ASCII"] = False
 
     # Registro de Blueprints API

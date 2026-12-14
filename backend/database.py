@@ -1,20 +1,27 @@
 """
 Gestión de conexión a la base de datos para Minimarket Patty.
+Optimizada para SQLite en PCs de recursos moderados (WAL + caché controlada).
 """
 
-import os
 import sqlite3
 from typing import Any, Dict, List, Optional
+from .config import get_db_path
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "database", "minimarket.db")
+# Se mantiene DB_PATH por compatibilidad con imports existentes;
+# si se necesita sobreescribir dinámicamente (ej. tests), usar MINIMARKET_DB_PATH.
+DB_PATH = get_db_path()
 
 
-def get_db_connection() -> sqlite3.Connection:
-    """Retorna una conexión a SQLite con soporte de diccionario para filas y claves foráneas activas."""
-    conn = sqlite3.connect(DB_PATH)
+def get_db_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
+    """Retorna una conexión a SQLite con PRAGMAs optimizados y row_factory dict."""
+    target = db_path or get_db_path()
+    conn = sqlite3.connect(target, timeout=15.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA journal_mode = WAL;")
+    conn.execute("PRAGMA synchronous = NORMAL;")
+    conn.execute("PRAGMA cache_size = -8000;")
+    conn.execute("PRAGMA temp_store = MEMORY;")
     return conn
 
 

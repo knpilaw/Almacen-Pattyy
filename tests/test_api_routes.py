@@ -14,7 +14,7 @@ if BASE_DIR not in sys.path:
 from backend.app import create_app
 
 
-def run_api_tests():
+def test_api_routes_flow():
     print(">>> PROBANDO ENDPOINTS HTTP FLASK API <<<\n")
     app = create_app()
     app.config["TESTING"] = True
@@ -71,6 +71,8 @@ def run_api_tests():
     print("  ¡TODOS LOS ENDPOINTS HTTP API FUNCIONAN CORRECTAMENTE!")
     print("=======================================================\n")
 
+
+run_api_tests = test_api_routes_flow
 
 if __name__ == "__main__":
     run_api_tests()

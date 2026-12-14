@@ -7,11 +7,16 @@ Usa SQLite por defecto (cero configuración y 100% offline).
 import os
 import sqlite3
 import hashlib
+import sys
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "minimarket.db")
-SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
-SEED_PATH = os.path.join(BASE_DIR, "seed_data.sql")
+PROJECT_ROOT = os.path.dirname(BASE_DIR)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from backend.config import get_db_path, SCHEMA_PATH, SEED_PATH
+
+DB_PATH = get_db_path()
 
 
 def hash_password(password: str) -> str:
@@ -19,15 +24,22 @@ def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
 
-def inicializar_bd(db_path: str = DB_PATH, cargar_seed: bool = True):
+def inicializar_bd(db_path: str = None, cargar_seed: bool = True):
+    if db_path is None:
+        db_path = get_db_path()
+    parent = os.path.dirname(os.path.abspath(db_path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     print(f"[*] Inicializando base de datos en: {db_path}")
 
     # Si ya existe, podemos crear conexión
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
-    # Habilitar claves foráneas en SQLite
+    # Habilitar claves foráneas y modo WAL en SQLite
     cursor.execute("PRAGMA foreign_keys = ON;")
+    cursor.execute("PRAGMA journal_mode = WAL;")
+    cursor.execute("PRAGMA synchronous = NORMAL;")
 
     # 1. Ejecutar esquema DDL
     print("[+] Creando tablas e índices...")

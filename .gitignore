@@ -8,11 +8,21 @@ env/
 venv/
 ENV/
 
-# Base de datos local
+# Base de datos local y configuración sensible
 database/*.db
 database/*.sqlite3
 *.db
+*.db-wal
+*.db-shm
 *.sqlite3
+config.json
+token.json
+credentials.json
+
+# Empaquetado PyInstaller / instalador
+build/
+dist/
+installer/Output/
 
 # Agentes y herramientas
 .agents/

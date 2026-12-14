@@ -18,7 +18,7 @@ from backend.services.inventario_service import InventarioService
 from backend.services.reporte_service import ReporteService
 
 
-def run_tests():
+def test_backend_flow():
     print(">>> INICIANDO PRUEBAS DEL BACKEND MINIMARKET PATTY <<<\n")
 
     # 1. Prueba de Autenticación
@@ -92,6 +92,8 @@ def run_tests():
     print("  ¡TODAS LAS PRUEBAS DEL BACKEND PASARON CON ÉXITO!    ")
     print("=======================================================\n")
 
+
+run_tests = test_backend_flow
 
 if __name__ == "__main__":
     run_tests()
