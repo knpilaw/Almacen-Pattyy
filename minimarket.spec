@@ -19,6 +19,7 @@ datas = [
 datas += collect_data_files("webview")
 datas += collect_data_files("clr_loader")
 datas += collect_data_files("pythonnet")
+datas += collect_data_files("reportlab")
 
 hiddenimports = [
     "waitress",
@@ -32,6 +33,7 @@ hiddenimports = [
 ]
 hiddenimports += collect_submodules("clr_loader")
 hiddenimports += collect_submodules("pythonnet")
+hiddenimports += collect_submodules("reportlab")
 
 a = Analysis(
     ["desktop.py"],
