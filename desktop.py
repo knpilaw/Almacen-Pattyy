@@ -95,6 +95,38 @@ class DesktopAPI:
             return resultado[0]
         return None
 
+    def guardar_informe_pdf(self, periodo="mensual", fecha_inicio=None, fecha_fin=None):
+        """Genera el informe PDF y abre un diálogo nativo Guardar Como en Windows."""
+        if not self._window:
+            return None
+        from datetime import date
+        import webview
+        from backend.services.pdf_service import generar_informe_pdf
+
+        pdf_bytes = generar_informe_pdf(
+            periodo=periodo,
+            fecha_inicio=fecha_inicio,
+            fecha_fin=fecha_fin,
+        )
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "SAVE", None)
+        if dialog_type is None:
+            dialog_type = getattr(webview, "SAVE_DIALOG", 30)
+
+        nombre_defecto = f"informe_{(periodo or 'mensual').strip().lower()}_{date.today().isoformat()}.pdf"
+        resultado = self._window.create_file_dialog(
+            dialog_type,
+            save_filename=nombre_defecto,
+            file_types=("Archivos PDF (*.pdf)",),
+        )
+        if not resultado:
+            return None
+        ruta = resultado[0] if isinstance(resultado, (list, tuple)) else str(resultado)
+        if not ruta.lower().endswith(".pdf"):
+            ruta += ".pdf"
+        with open(ruta, "wb") as f:
+            f.write(pdf_bytes)
+        return ruta
+
 
 def _iniciar_tareas_respaldo():
     """Inicia el planificador de respaldo diario y reintentos si está disponible."""
