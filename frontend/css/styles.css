@@ -1766,3 +1766,49 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* === Reportes, Recomendaciones y Zona de Peligro === */
+.rep-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.rec-invertir {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.rec-reducir {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.rec-sinventas {
+  background: #F3F4F6;
+  color: #6B7280;
+}
+
+.danger-zone-card {
+  border: 1px solid #FECACA;
+  background: #FEF2F2;
+}
+
+.btn-danger {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-danger:hover {
+  background: #B91C1C;
+}
+
+.btn-danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

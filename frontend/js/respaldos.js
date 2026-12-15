@@ -135,6 +135,43 @@ function inicializarEventosRespaldos() {
       mostrarToast(err.message, "error");
     }
   });
+
+  // Zona de peligro: Reseteo de ventas
+  const btnAbrirReset = document.getElementById("btn-abrir-reset-ventas");
+  const modalReset = document.getElementById("modal-reset-ventas");
+  const formReset = document.getElementById("form-reset-ventas");
+  const btnCancelarReset = document.getElementById("btn-cancelar-reset-ventas");
+
+  if (btnAbrirReset && modalReset && formReset) {
+    btnAbrirReset.addEventListener("click", () => {
+      formReset.reset();
+      modalReset.classList.remove("hidden");
+    });
+
+    btnCancelarReset.addEventListener("click", () => {
+      modalReset.classList.add("hidden");
+    });
+
+    formReset.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const confirmacion = document.getElementById("reset-confirmacion-input").value.trim();
+      const password = document.getElementById("reset-password-input").value;
+      const btnSubmit = document.getElementById("btn-confirmar-reset-ventas");
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = "Respaldando y reseteando...";
+      try {
+        const res = await API.resetearVentas(password, confirmacion);
+        modalReset.classList.add("hidden");
+        mostrarToast(res.mensaje || "Ventas reseteadas correctamente.", "success");
+        cargarRespaldos();
+      } catch (err) {
+        mostrarToast(err.message, "error");
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = "Confirmar Reseteo";
+      }
+    });
+  }
 }
 
 function renderEstadoDrive(drive) {

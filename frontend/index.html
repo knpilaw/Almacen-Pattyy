@@ -88,6 +88,25 @@
           Cierre de Caja
         </button>
 
+        <button type="button" class="nav-item" data-view="reportes" data-role="ADMINISTRADOR">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          Reportes y PDF
+        </button>
+
+        <button type="button" class="nav-item" data-view="usuarios" data-role="ADMINISTRADOR">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Usuarios
+        </button>
+
         <button type="button" class="nav-item" data-view="respaldos" data-role="ADMINISTRADOR">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -713,6 +732,146 @@
             </table>
           </div>
         </div>
+
+        <div class="card danger-zone-card">
+          <div class="card-header">
+            <h3 class="card-title" style="color: #991B1B;">Zona de Peligro — Resetear Ventas</h3>
+            <span class="stock-badge low">Solo Administrador</span>
+          </div>
+          <p class="muted-text" style="margin-bottom: 14px;">
+            Elimina todo el historial de ventas, boletas, cierres de caja y movimientos de venta para iniciar un nuevo ciclo limpio.
+            <strong>El stock actual de los productos en bodega NO se modifica</strong> y se crea automáticamente un respaldo previo de seguridad.
+          </p>
+          <button type="button" id="btn-abrir-reset-ventas" class="btn-danger">
+            Resetear Ventas Registradas
+          </button>
+        </div>
+      </section>
+
+      <!-- VISTA 6: REPORTES DETALLADOS E INFORME PDF (SOLO ADMIN) -->
+      <section id="view-reportes" class="module-stack hidden">
+        <div class="card">
+          <div class="inv-toolbar">
+            <div class="inv-filters">
+              <select id="rep-periodo" class="input-control">
+                <option value="semanal">Semanal (Últimos 7 días)</option>
+                <option value="mensual" selected>Mensual (Últimos 30 días)</option>
+                <option value="semestral">Semestral (Últimos 6 meses)</option>
+                <option value="personalizado">Rango personalizado</option>
+              </select>
+              <div id="rep-custom-dates" class="hidden" style="display: flex; gap: 8px; align-items: center;">
+                <input type="date" id="rep-fecha-inicio" class="input-control">
+                <span>a</span>
+                <input type="date" id="rep-fecha-fin" class="input-control">
+              </div>
+              <button type="button" id="btn-rep-consultar" class="btn-sm btn-sm-blue" style="padding: 10px 14px;">
+                Actualizar
+              </button>
+              <label class="checkbox-pill">
+                <input type="checkbox" id="rep-solo-vendidos">
+                <span>Solo con ventas</span>
+              </label>
+            </div>
+            <button type="button" id="btn-rep-pdf" class="btn-pos-add" style="padding: 10px 18px;">
+              Descargar Informe PDF
+            </button>
+          </div>
+
+          <div class="card-header" style="margin-top: 16px;">
+            <h3 class="card-title">Resumen Financiero e Inversión</h3>
+            <span class="card-badge" id="rep-rango-badge">Mensual</span>
+          </div>
+
+          <div class="rep-kpi-grid">
+            <div class="bodega-stat">
+              <span class="label">Ventas Totales</span>
+              <span class="val" id="rep-kpi-ventas">$0</span>
+              <small class="muted-text" id="rep-kpi-boletas">0 boletas</small>
+            </div>
+            <div class="bodega-stat">
+              <span class="label">Costo Mercadería Vendida</span>
+              <span class="val" id="rep-kpi-costo">$0</span>
+              <small class="muted-text">Costo histórico al vender</small>
+            </div>
+            <div class="bodega-stat">
+              <span class="label">Utilidad Bruta</span>
+              <span class="val" id="rep-kpi-utilidad">$0</span>
+              <small class="muted-text" id="rep-kpi-margen">Margen bruto: 0%</small>
+            </div>
+            <div class="bodega-stat">
+              <span class="label">Inversión Actual en Bodega</span>
+              <span class="val" id="rep-kpi-inv-costo">$0</span>
+              <small class="muted-text" id="rep-kpi-inv-potencial">Ganancia potencial: $0</small>
+            </div>
+            <div class="bodega-stat">
+              <span class="label">Compras del Período (est.)</span>
+              <span class="val" id="rep-kpi-compras">$0</span>
+              <small class="muted-text" id="rep-kpi-mermas">Mermas período: $0</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Rotación de Productos y Recomendación de Inversión</h3>
+            <span class="card-badge" id="rep-prod-count">0 productos</span>
+          </div>
+          <div class="cart-table-wrap">
+            <table class="cart-table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Unid.</th>
+                  <th>Ingresos</th>
+                  <th>Costo</th>
+                  <th>Utilidad</th>
+                  <th>Margen</th>
+                  <th>Prom/día</th>
+                  <th>Stock (Cobert.)</th>
+                  <th>Recomendación</th>
+                </tr>
+              </thead>
+              <tbody id="rep-productos-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 7: ADMINISTRACIÓN DE USUARIOS (SOLO ADMIN) -->
+      <section id="view-usuarios" class="module-stack hidden">
+        <div class="card">
+          <div class="inv-toolbar">
+            <div>
+              <h3 class="card-title">Gestión de Usuarios del Sistema</h3>
+              <p class="muted-text" style="margin-top: 4px;">
+                Crea cuentas para cajeros o administradores, cambia contraseñas o desactiva usuarios que ya no trabajan en el local.
+              </p>
+            </div>
+            <button type="button" id="btn-nuevo-usuario" class="btn-pos-add" style="padding: 10px 18px;">
+              + Nuevo Usuario
+            </button>
+          </div>
+
+          <div class="card-header" style="margin-top: 16px;">
+            <h3 class="card-title">Usuarios Registrados</h3>
+            <span class="card-badge" id="usr-count-badge">0 usuarios</span>
+          </div>
+
+          <div class="cart-table-wrap">
+            <table class="cart-table">
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Nombre Completo</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="usr-table-body"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -875,6 +1034,92 @@
     </div>
   </div>
 
+  <!-- Modal Crear / Editar Usuario -->
+  <div id="modal-usuario" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 460px;">
+      <h3 id="modal-usuario-title" style="margin-bottom: 16px;">Nuevo Usuario</h3>
+      <form id="form-usuario">
+        <input type="hidden" id="usr-id">
+        <div class="form-group">
+          <label for="usr-username">Nombre de Usuario (login)</label>
+          <input type="text" id="usr-username" required minlength="3" maxlength="30" placeholder="Ej: maria.caja">
+        </div>
+        <div class="form-group">
+          <label for="usr-nombre">Nombre Completo</label>
+          <input type="text" id="usr-nombre" required placeholder="Ej: María González">
+        </div>
+        <div class="form-group">
+          <label for="usr-rol">Rol</label>
+          <select id="usr-rol" class="input-control" style="width: 100%; padding: 12px;" required>
+            <option value="CAJERO">Cajero / Vendedor</option>
+            <option value="ADMINISTRADOR">Administrador (Dueña)</option>
+          </select>
+        </div>
+        <div id="usr-password-fields">
+          <div class="form-group">
+            <label for="usr-password">Contraseña (mín. 6 caracteres)</label>
+            <input type="password" id="usr-password" minlength="6">
+          </div>
+          <div class="form-group">
+            <label for="usr-password-confirm">Confirmar Contraseña</label>
+            <input type="password" id="usr-password-confirm" minlength="6">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-usuario" class="btn-clear-sale">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Usuario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Cambiar Contraseña de Usuario -->
+  <div id="modal-password" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 420px;">
+      <h3 style="margin-bottom: 6px;">Cambiar Contraseña</h3>
+      <p id="pwd-usr-label" class="muted-text" style="margin-bottom: 16px;"></p>
+      <form id="form-password">
+        <input type="hidden" id="pwd-usr-id">
+        <div class="form-group">
+          <label for="pwd-nueva">Nueva Contraseña (mín. 6 caracteres)</label>
+          <input type="password" id="pwd-nueva" minlength="6" required>
+        </div>
+        <div class="form-group">
+          <label for="pwd-confirm">Confirmar Nueva Contraseña</label>
+          <input type="password" id="pwd-confirm" minlength="6" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-password" class="btn-clear-sale">Cancelar</button>
+          <button type="submit" class="btn-primary">Actualizar Contraseña</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Reseteo de Ventas -->
+  <div id="modal-reset-ventas" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 460px;">
+      <h3 style="margin-bottom: 8px; color: #991B1B;">Confirmar Reseteo de Ventas</h3>
+      <p class="muted-text" style="margin-bottom: 14px;">
+        Esta acción borrará todas las ventas, boletas y cierres de caja registrados. Se guardará un respaldo automático previo, pero el historial actual quedará en cero.
+      </p>
+      <form id="form-reset-ventas">
+        <div class="form-group">
+          <label for="reset-confirmacion-input">Escribe exactamente <strong>RESETEAR</strong> para continuar</label>
+          <input type="text" id="reset-confirmacion-input" required autocomplete="off" placeholder="RESETEAR">
+        </div>
+        <div class="form-group">
+          <label for="reset-password-input">Tu contraseña de Administrador</label>
+          <input type="password" id="reset-password-input" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancelar-reset-ventas" class="btn-clear-sale">Cancelar</button>
+          <button type="submit" id="btn-confirmar-reset-ventas" class="btn-danger">Confirmar Reseteo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container"></div>
 
   <script src="/js/api.js"></script>
@@ -883,6 +1128,8 @@
   <script src="/js/pos.js"></script>
   <script src="/js/inventario.js"></script>
   <script src="/js/caja.js"></script>
+  <script src="/js/reportes.js"></script>
+  <script src="/js/usuarios.js"></script>
   <script src="/js/respaldos.js"></script>
   <script src="/js/auth.js"></script>
 </body>

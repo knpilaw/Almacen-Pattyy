@@ -175,6 +175,64 @@ const API = {
   desconectarDrive() {
     return this.request("/api/respaldos/drive/desconectar", { method: "POST" });
   },
+
+  getReporteProductos(periodo = "mensual", fechaInicio = "", fechaFin = "") {
+    const params = new URLSearchParams({ periodo });
+    if (periodo === "personalizado" && fechaInicio && fechaFin) {
+      params.set("fecha_inicio", fechaInicio);
+      params.set("fecha_fin", fechaFin);
+    }
+    return this.request(`/api/reportes/productos?${params.toString()}`);
+  },
+
+  getReporteFinanciero(periodo = "mensual", fechaInicio = "", fechaFin = "") {
+    const params = new URLSearchParams({ periodo });
+    if (periodo === "personalizado" && fechaInicio && fechaFin) {
+      params.set("fecha_inicio", fechaInicio);
+      params.set("fecha_fin", fechaFin);
+    }
+    return this.request(`/api/reportes/financiero?${params.toString()}`);
+  },
+
+  getUsuarios(incluirInactivos = true) {
+    return this.request(`/api/usuarios?incluir_inactivos=${incluirInactivos ? "true" : "false"}`);
+  },
+
+  crearUsuario(payload) {
+    return this.request("/api/usuarios", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  actualizarUsuario(id, payload) {
+    return this.request(`/api/usuarios/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  cambiarPasswordUsuario(id, password) {
+    return this.request(`/api/usuarios/${id}/password`, {
+      method: "PUT",
+      body: JSON.stringify({ password }),
+    });
+  },
+
+  desactivarUsuario(id) {
+    return this.request(`/api/usuarios/${id}`, { method: "DELETE" });
+  },
+
+  reactivarUsuario(id) {
+    return this.request(`/api/usuarios/${id}/reactivar`, { method: "POST" });
+  },
+
+  resetearVentas(password, confirmacion) {
+    return this.request("/api/ventas/reset", {
+      method: "POST",
+      body: JSON.stringify({ password, confirmacion }),
+    });
+  },
 };
 
 function formatCLP(valor) {

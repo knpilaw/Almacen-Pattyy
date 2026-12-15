@@ -79,6 +79,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function iniciarSesionUI(usuario) {
+  window.usuarioActual = usuario;
   document.getElementById("login-screen").classList.add("hidden");
   document.getElementById("app-shell").classList.remove("hidden");
 
@@ -112,7 +113,7 @@ function cambiarVista(vista) {
     btn.classList.toggle("active", btn.dataset.view === vista);
   });
 
-  const vistas = ["dashboard", "pos", "inventario", "caja", "respaldos"];
+  const vistas = ["dashboard", "pos", "inventario", "caja", "reportes", "usuarios", "respaldos"];
   vistas.forEach((v) => {
     const el = document.getElementById(`view-${v}`);
     if (el) {
@@ -128,6 +129,10 @@ function cambiarVista(vista) {
     cargarInventario();
   } else if (vista === "caja") {
     cargarCaja();
+  } else if (vista === "reportes") {
+    cargarReportes();
+  } else if (vista === "usuarios") {
+    cargarUsuarios();
   } else if (vista === "respaldos") {
     cargarRespaldos();
   }
