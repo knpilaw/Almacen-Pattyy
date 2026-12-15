@@ -14,6 +14,7 @@ from .routes.inventario_routes import inventario_bp
 from .routes.reporte_routes import reporte_bp
 from .routes.config_routes import config_bp
 from .routes.respaldo_routes import respaldo_bp
+from .routes.usuario_routes import usuario_bp
 
 
 def create_app() -> Flask:
@@ -36,6 +37,7 @@ def create_app() -> Flask:
     app.register_blueprint(reporte_bp)
     app.register_blueprint(config_bp)
     app.register_blueprint(respaldo_bp)
+    app.register_blueprint(usuario_bp)
 
     # Estado de salud de la API
     @app.route("/api/health", methods=["GET"])
