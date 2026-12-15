@@ -16,6 +16,9 @@ async function cargarDashboard() {
     renderDonutTopProductos(topProductos);
     renderAlertasStock(bajoStock);
     renderSemanaActual();
+    if (typeof window.recargarGraficoDashboard === "function") {
+      await window.recargarGraficoDashboard();
+    }
   } catch (err) {
     console.error("Error cargando dashboard:", err);
   }
@@ -289,9 +292,11 @@ function renderSemanaActual() {
   }
 
   async function cargarDatosVentas() {
+    ventasPorFecha = {};
     try {
-      if (typeof apiGet === 'function') {
-        const res = await apiGet('/reportes/ventas-historial');
+      const resp = await fetch('/api/reportes/ventas-historial', { credentials: 'same-origin' });
+      if (resp.ok) {
+        const res = await resp.json();
         if (Array.isArray(res)) {
           res.forEach((item) => {
             ventasPorFecha[item.fecha] = {
@@ -306,6 +311,8 @@ function renderSemanaActual() {
     sincronizarConKPIsEnPantalla();
     renderizarTodo();
   }
+
+  window.recargarGraficoDashboard = cargarDatosVentas;
 
   function renderizarTodo() {
     if (vistaActual === 'semanal') {

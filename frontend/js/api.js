@@ -63,6 +63,29 @@ const API = {
     return this.request(`/api/ventas?limite=${limite}`);
   },
 
+  buscarVentas({ limite = 100, offset = 0, busqueda = "", fechaInicio = "", fechaFin = "", metodoPago = "" } = {}) {
+    const params = new URLSearchParams({
+      limite: String(limite),
+      offset: String(offset),
+    });
+    if (busqueda) params.set("busqueda", busqueda);
+    if (fechaInicio) params.set("fecha_inicio", fechaInicio);
+    if (fechaFin) params.set("fecha_fin", fechaFin);
+    if (metodoPago) params.set("metodo_pago", metodoPago);
+    return this.request(`/api/ventas?${params.toString()}`);
+  },
+
+  getDetalleVenta(ventaId) {
+    return this.request(`/api/ventas/${ventaId}`);
+  },
+
+  eliminarVenta(ventaId, devolverStock = true) {
+    return this.request(`/api/ventas/${ventaId}`, {
+      method: "DELETE",
+      body: JSON.stringify({ devolver_stock: Boolean(devolverStock) }),
+    });
+  },
+
   getTicketVenta(ventaId) {
     return this.request(`/api/ventas/${ventaId}/ticket`);
   },

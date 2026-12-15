@@ -35,7 +35,7 @@ def _pie_pagina(canvas, doc):
     canvas.drawString(
         15 * mm,
         10 * mm,
-        f"Generado el {datetime.now().strftime('%d/%m/%Y %H:%M')} — Minimarket Patty",
+        f"Generado el {datetime.now().strftime('%d/%m/%Y %H:%M')} — Minimarket PATTY",
     )
     canvas.drawRightString(A4[0] - 15 * mm, 10 * mm, f"Página {doc.page}")
     canvas.restoreState()
@@ -50,7 +50,7 @@ def generar_informe_pdf(
     fin = ReporteService.resumen_financiero_periodo(periodo, fecha_inicio, fecha_fin)
     prods_data = ReporteService.reporte_productos_periodo(periodo, fecha_inicio, fecha_fin)
     cfg = load_config()
-    nombre_local = cfg.get("nombre_local") or "Minimarket Patty"
+    nombre_local = cfg.get("nombre_local") or "Minimarket PATTY"
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(

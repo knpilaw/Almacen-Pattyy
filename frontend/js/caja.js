@@ -200,6 +200,19 @@ function renderUltimasVentasCaja(ventas) {
     tdTotal.textContent = formatCLP(v.total);
 
     const tdAcc = document.createElement("td");
+    const accBox = document.createElement("div");
+    accBox.className = "table-actions";
+
+    const esAdmin = window.usuarioActual && window.usuarioActual.rol === "ADMINISTRADOR";
+    if (esAdmin && typeof bolVerDetalle === "function") {
+      const btnVer = document.createElement("button");
+      btnVer.type = "button";
+      btnVer.className = "btn-sm";
+      btnVer.textContent = "Revisar";
+      btnVer.addEventListener("click", () => bolVerDetalle(v.id, () => cargarCaja()));
+      accBox.appendChild(btnVer);
+    }
+
     const btnReimp = document.createElement("button");
     btnReimp.type = "button";
     btnReimp.className = "btn-sm btn-sm-blue";
@@ -209,7 +222,18 @@ function renderUltimasVentasCaja(ventas) {
         imprimirTicket(v.id);
       }
     });
-    tdAcc.appendChild(btnReimp);
+    accBox.appendChild(btnReimp);
+
+    if (esAdmin && typeof bolAbrirModalEliminar === "function") {
+      const btnElim = document.createElement("button");
+      btnElim.type = "button";
+      btnElim.className = "btn-sm btn-sm-danger";
+      btnElim.textContent = "Eliminar";
+      btnElim.addEventListener("click", () => bolAbrirModalEliminar(v, () => cargarCaja()));
+      accBox.appendChild(btnElim);
+    }
+
+    tdAcc.appendChild(accBox);
 
     tr.appendChild(tdBol);
     tr.appendChild(tdFecha);

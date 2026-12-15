@@ -37,6 +37,13 @@ def reporte_diario():
     return jsonify(datos), 200
 
 
+@reporte_bp.route("/ventas-historial", methods=["GET"])
+def ventas_historial():
+    dias = request.args.get("dias", default=365, type=int)
+    datos = ReporteService.historial_ventas_por_fecha(dias=dias)
+    return jsonify(datos), 200
+
+
 @reporte_bp.route("/productos", methods=["GET"])
 @solo_admin
 def reporte_productos():

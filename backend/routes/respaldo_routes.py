@@ -61,7 +61,7 @@ def obtener_config_respaldos():
         "gdrive_enabled": bool(cfg.get("gdrive_enabled", False)),
         "ticket_ancho_mm": int(cfg.get("ticket_ancho_mm", 80)),
         "ticket_auto_imprimir": bool(cfg.get("ticket_auto_imprimir", False)),
-        "nombre_local": cfg.get("nombre_local", "Minimarket Patty"),
+        "nombre_local": cfg.get("nombre_local", "Minimarket PATTY"),
         "drive": BackupService.estado_drive(),
     }), 200
 

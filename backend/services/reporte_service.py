@@ -488,3 +488,36 @@ class ReporteService:
             }
         finally:
             conn.close()
+
+    @staticmethod
+    def historial_ventas_por_fecha(dias: int = 365) -> List[Dict[str, Any]]:
+        """Retorna ventas agrupadas por fecha local para poblar el gráfico del Dashboard."""
+        dias = max(1, min(int(dias or 365), 1825))
+        inicio = (date.today() - timedelta(days=dias - 1)).isoformat()
+        conn = get_db_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT
+                    date(fecha_hora, 'localtime') AS fecha,
+                    COALESCE(SUM(total), 0) AS total,
+                    COUNT(*) AS transacciones
+                FROM ventas
+                WHERE estado = 'COMPLETADA'
+                  AND date(fecha_hora, 'localtime') >= date(?)
+                GROUP BY date(fecha_hora, 'localtime')
+                ORDER BY fecha ASC
+                """,
+                (inicio,),
+            )
+            return [
+                {
+                    "fecha": r["fecha"],
+                    "total": int(r["total"]),
+                    "transacciones": int(r["transacciones"]),
+                }
+                for r in cursor.fetchall()
+            ]
+        finally:
+            conn.close()

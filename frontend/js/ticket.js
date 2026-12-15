@@ -4,7 +4,7 @@
  */
 
 window.ticketConfig = {
-  nombre_local: "Almacén LA YEMA - Minimarket Patty",
+  nombre_local: "Minimarket PATTY",
   ticket_ancho_mm: 80,
   ticket_auto_imprimir: false,
 };
@@ -56,7 +56,7 @@ function _escapeHtml(str) {
 function _construirHtmlTicket(ticket) {
   const ancho = Number(ticket.ticket_ancho_mm) === 58 ? 58 : 80;
   const fontSize = ancho === 58 ? "10px" : "12px";
-  const nombreLocal = _escapeHtml(ticket.nombre_local || "Minimarket Patty");
+  const nombreLocal = _escapeHtml(ticket.nombre_local || "Minimarket PATTY");
   const codigo = _escapeHtml(ticket.codigo_boleta || "");
   const fecha = _escapeHtml(ticket.fecha_hora || new Date().toLocaleString("es-CL"));
   const cajero = _escapeHtml(ticket.usuario_nombre || "Cajero");

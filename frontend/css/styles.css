@@ -1812,3 +1812,19 @@ body {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.btn-sm-danger {
+  background: #FEE2E2;
+  color: #B91C1C;
+  border-color: #FECACA;
+}
+
+.btn-sm-danger:hover:not(:disabled) {
+  background: #DC2626;
+  color: #FFFFFF;
+}
+
+.btn-sm-danger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

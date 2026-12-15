@@ -60,7 +60,7 @@ def get_token_path() -> str:
 
 def _default_config() -> Dict[str, Any]:
     return {
-        "nombre_local": "Almacén LA YEMA - Minimarket Patty",
+        "nombre_local": "Minimarket PATTY",
         "backup_local_dir": os.path.join(get_data_dir(), "respaldos"),
         "backup_keep_daily": 14,
         "backup_keep_weekly": 8,
@@ -93,6 +93,9 @@ def load_config() -> Dict[str, Any]:
         dirty = True
 
     merged = {**defaults, **data}
+    if "LA YEMA" in str(merged.get("nombre_local") or "").upper():
+        merged["nombre_local"] = "Minimarket PATTY"
+        dirty = True
     if not merged.get("secret_key"):
         merged["secret_key"] = secrets.token_hex(32)
         dirty = True

@@ -44,7 +44,18 @@ def registrar_venta():
 def listar_ventas():
     limite = request.args.get("limite", default=50, type=int)
     offset = request.args.get("offset", default=0, type=int)
-    ventas = VentaService.listar_recientes(limit=limite, offset=offset)
+    busqueda = request.args.get("busqueda", type=str)
+    fecha_inicio = request.args.get("fecha_inicio", type=str)
+    fecha_fin = request.args.get("fecha_fin", type=str)
+    metodo_pago = request.args.get("metodo_pago", type=str)
+    ventas = VentaService.listar_recientes(
+        limit=limite,
+        offset=offset,
+        busqueda=busqueda,
+        fecha_inicio=fecha_inicio,
+        fecha_fin=fecha_fin,
+        metodo_pago=metodo_pago,
+    )
     return jsonify([v.to_dict() for v in ventas]), 200
 
 
@@ -63,9 +74,27 @@ def obtener_ticket_venta(venta_id):
         return jsonify({"error": "Venta no encontrada."}), 404
     cfg = load_config()
     datos = venta.to_dict()
-    datos["nombre_local"] = cfg.get("nombre_local", "Minimarket Patty")
+    datos["nombre_local"] = cfg.get("nombre_local", "Minimarket PATTY")
     datos["ticket_ancho_mm"] = int(cfg.get("ticket_ancho_mm", 80))
     return jsonify(datos), 200
+
+
+@venta_bp.route("/<int:venta_id>", methods=["DELETE"])
+@solo_admin
+def eliminar_venta(venta_id):
+    data = request.get_json(silent=True) or {}
+    if "devolver_stock" in data:
+        devolver_stock = bool(data["devolver_stock"])
+    else:
+        devolver_stock = request.args.get("devolver_stock", default="true").lower() != "false"
+
+    try:
+        resultado = VentaService.eliminar_venta(venta_id=venta_id, devolver_stock=devolver_stock)
+        return jsonify(resultado), 200
+    except LookupError as le:
+        return jsonify({"error": str(le)}), 404
+    except Exception as exc:
+        return jsonify({"error": f"No se pudo eliminar la boleta: {exc}"}), 500
 
 
 @venta_bp.route("/reset", methods=["POST"])

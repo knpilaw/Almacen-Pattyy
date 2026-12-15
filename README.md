@@ -1,6 +1,6 @@
-# Minimarket Patty
+# Minimarket PATTY
 
-Sistema de control de inventario y punto de venta (POS) de escritorio para un almacén de barrio, desarrollado para el almacén **LA YEMA** (La Florida, Santiago) en el ramo *Taller de Sistemas de Información* de la UTEM, 2026.
+Sistema de control de inventario y punto de venta (POS) de escritorio para **Minimarket PATTY** (La Florida, Santiago), desarrollado en el ramo *Taller de Sistemas de Información* de la UTEM, 2026.
 
 ## Problema que resuelve
 

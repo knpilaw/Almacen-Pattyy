@@ -12,7 +12,7 @@ config_bp = Blueprint("config", __name__, url_prefix="/api/config")
 def obtener_config_ticket():
     cfg = load_config()
     return jsonify({
-        "nombre_local": cfg.get("nombre_local", "Minimarket Patty"),
+        "nombre_local": cfg.get("nombre_local", "Minimarket PATTY"),
         "ticket_ancho_mm": int(cfg.get("ticket_ancho_mm", 80)),
         "ticket_auto_imprimir": bool(cfg.get("ticket_auto_imprimir", False)),
     }), 200

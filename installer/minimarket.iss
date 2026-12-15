@@ -6,9 +6,9 @@
 ; en installer\MicrosoftEdgeWebview2Setup.exe para instalar WebView2 si falta.
 ; =============================================================================
 
-#define MyAppName "Minimarket Patty"
+#define MyAppName "Minimarket PATTY"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "Almacén LA YEMA - Grupo 7 UTEM"
+#define MyAppPublisher "Minimarket PATTY - Grupo 7 UTEM"
 #define MyAppExeName "MinimarketPatty.exe"
 
 [Setup]

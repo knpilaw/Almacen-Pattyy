@@ -190,7 +190,7 @@ def main():
     import webview
 
     api = DesktopAPI()
-    titulo = cfg.get("nombre_local") or "Minimarket Patty"
+    titulo = cfg.get("nombre_local") or "Minimarket PATTY"
     window = webview.create_window(
         title=f"{titulo} — POS e Inventario",
         url=base_url,

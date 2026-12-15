@@ -12,12 +12,23 @@ from .caja_service import CajaService
 class VentaService:
     @staticmethod
     def generar_codigo_boleta(conn) -> str:
-        """Genera un código correlativo para el ticket interno, ej: BOL-20261110-0001."""
+        """Genera un código correlativo único para el ticket interno, ej: BOL-20261215-0001."""
         hoy = datetime.now().strftime("%Y%m%d")
+        prefijo = f"BOL-{hoy}-"
         cursor = conn.cursor()
-        cursor.execute("SELECT COUNT(*) FROM ventas WHERE fecha_hora >= date('now', 'start of day')")
-        correlativo = cursor.fetchone()[0] + 1
-        return f"BOL-{hoy}-{correlativo:04d}"
+        cursor.execute(
+            "SELECT codigo_boleta FROM ventas WHERE codigo_boleta LIKE ? ORDER BY codigo_boleta DESC LIMIT 1",
+            (f"{prefijo}%",),
+        )
+        row = cursor.fetchone()
+        if row and row[0]:
+            try:
+                correlativo = int(str(row[0]).rsplit("-", 1)[-1]) + 1
+            except ValueError:
+                correlativo = 1
+        else:
+            correlativo = 1
+        return f"{prefijo}{correlativo:04d}"
 
     @staticmethod
     def procesar_venta(
@@ -237,22 +248,157 @@ class VentaService:
             conn.close()
 
     @staticmethod
-    def listar_recientes(limit: int = 50, offset: int = 0) -> List[Venta]:
+    def listar_recientes(
+        limit: int = 50,
+        offset: int = 0,
+        busqueda: Optional[str] = None,
+        fecha_inicio: Optional[str] = None,
+        fecha_fin: Optional[str] = None,
+        metodo_pago: Optional[str] = None,
+    ) -> List[Venta]:
         conn = get_db_connection()
         try:
             cursor = conn.cursor()
-            cursor.execute(
-                """
+            query = """
                 SELECT v.*, u.nombre_completo AS usuario_nombre
                 FROM ventas v
                 JOIN usuarios u ON v.usuario_id = u.id
-                ORDER BY v.fecha_hora DESC
-                LIMIT ? OFFSET ?
-                """,
-                (limit, max(0, offset)),
-            )
+                WHERE 1=1
+            """
+            params: List[Any] = []
+
+            if busqueda and busqueda.strip():
+                termino = f"%{busqueda.strip()}%"
+                query += " AND (v.codigo_boleta LIKE ? OR u.nombre_completo LIKE ?)"
+                params.extend([termino, termino])
+
+            if fecha_inicio and fecha_inicio.strip():
+                query += " AND date(v.fecha_hora, 'localtime') >= date(?)"
+                params.append(fecha_inicio.strip())
+
+            if fecha_fin and fecha_fin.strip():
+                query += " AND date(v.fecha_hora, 'localtime') <= date(?)"
+                params.append(fecha_fin.strip())
+
+            if metodo_pago and metodo_pago.strip():
+                query += " AND v.metodo_pago = ?"
+                params.append(metodo_pago.strip().upper())
+
+            query += " ORDER BY v.id DESC LIMIT ? OFFSET ?"
+            params.extend([max(1, int(limit)), max(0, int(offset))])
+
+            cursor.execute(query, tuple(params))
             ventas = [Venta.from_row(r) for r in cursor.fetchall()]
             return ventas
+        finally:
+            conn.close()
+
+    @staticmethod
+    def eliminar_venta(venta_id: int, devolver_stock: bool = True) -> Dict[str, Any]:
+        """
+        Elimina una boleta/venta específica (ej. boleta de prueba o emitida por error).
+        Si devolver_stock=True, restituye las unidades vendidas al stock de bodega.
+        Limpia el movimiento de inventario asociado y recalcula el cierre de caja si estaba cerrado.
+        """
+        conn = get_db_connection()
+        try:
+            cursor = conn.cursor()
+            v_row = cursor.execute(
+                "SELECT id, codigo_boleta, total, cierre_caja_id FROM ventas WHERE id = ?",
+                (venta_id,),
+            ).fetchone()
+            if not v_row:
+                raise LookupError("Boleta no encontrada.")
+
+            codigo_boleta = v_row["codigo_boleta"]
+            total_eliminado = int(v_row["total"])
+            cierre_caja_id = v_row["cierre_caja_id"]
+
+            detalles = cursor.execute(
+                "SELECT producto_id, cantidad FROM detalle_ventas WHERE venta_id = ?",
+                (venta_id,),
+            ).fetchall()
+
+            unidades_devueltas = 0
+            if devolver_stock:
+                for det in detalles:
+                    cant = int(det["cantidad"])
+                    cursor.execute(
+                        """
+                        UPDATE productos
+                        SET stock_actual = stock_actual + ?, actualizado_en = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                        """,
+                        (cant, det["producto_id"]),
+                    )
+                    unidades_devueltas += cant
+
+            # Eliminar bitácora de salida de esta boleta
+            cursor.execute(
+                "DELETE FROM movimientos_inventario WHERE tipo_movimiento = 'VENTA' AND motivo = ?",
+                (f"Venta ticket {codigo_boleta}",),
+            )
+
+            # Eliminar detalles y encabezado de venta
+            cursor.execute("DELETE FROM detalle_ventas WHERE venta_id = ?", (venta_id,))
+            cursor.execute("DELETE FROM ventas WHERE id = ?", (venta_id,))
+
+            # Si pertenecía a un turno de caja ya cerrado, recalcular sus totales
+            if cierre_caja_id is not None:
+                caja_row = cursor.execute(
+                    "SELECT id, monto_inicial, total_declarado, estado FROM cierres_caja WHERE id = ?",
+                    (cierre_caja_id,),
+                ).fetchone()
+                if caja_row and caja_row["estado"] == "CERRADA":
+                    tots = cursor.execute(
+                        """
+                        SELECT
+                            COALESCE(SUM(CASE WHEN metodo_pago = 'EFECTIVO' THEN total ELSE 0 END), 0) AS ef,
+                            COALESCE(SUM(CASE WHEN metodo_pago = 'MERCADO_PAGO' THEN total ELSE 0 END), 0) AS mp,
+                            COALESCE(SUM(CASE WHEN metodo_pago = 'TRANSFERENCIA' THEN total ELSE 0 END), 0) AS tr
+                        FROM ventas
+                        WHERE cierre_caja_id = ? AND estado = 'COMPLETADA'
+                        """,
+                        (cierre_caja_id,),
+                    ).fetchone()
+                    nuevo_esperado = int(caja_row["monto_inicial"]) + int(tots["ef"])
+                    nueva_dif = int(caja_row["total_declarado"]) - nuevo_esperado
+                    cursor.execute(
+                        """
+                        UPDATE cierres_caja SET
+                            total_ventas_efectivo = ?,
+                            total_ventas_mercado_pago = ?,
+                            total_ventas_transferencia = ?,
+                            total_esperado = ?,
+                            diferencia = ?
+                        WHERE id = ?
+                        """,
+                        (
+                            int(tots["ef"]),
+                            int(tots["mp"]),
+                            int(tots["tr"]),
+                            nuevo_esperado,
+                            nueva_dif,
+                            cierre_caja_id,
+                        ),
+                    )
+
+            conn.commit()
+            return {
+                "ok": True,
+                "venta_id": venta_id,
+                "codigo_boleta": codigo_boleta,
+                "total_eliminado": total_eliminado,
+                "devolver_stock": bool(devolver_stock),
+                "unidades_devueltas": unidades_devueltas,
+                "mensaje": (
+                    f"Boleta {codigo_boleta} eliminada correctamente"
+                    + (f" ({unidades_devueltas} u. devueltas a bodega)." if devolver_stock else ".")
+                ),
+            }
+        except Exception:
+            conn.rollback()
+            raise
         finally:
             conn.close()
 
