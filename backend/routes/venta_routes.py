@@ -5,6 +5,7 @@ Rutas para transacciones de venta en el POS
 from flask import Blueprint, jsonify, request, session
 from ..config import load_config
 from ..services.venta_service import VentaService
+from .decorators import solo_admin
 
 venta_bp = Blueprint("ventas", __name__, url_prefix="/api/ventas")
 
@@ -65,3 +66,25 @@ def obtener_ticket_venta(venta_id):
     datos["nombre_local"] = cfg.get("nombre_local", "Minimarket Patty")
     datos["ticket_ancho_mm"] = int(cfg.get("ticket_ancho_mm", 80))
     return jsonify(datos), 200
+
+
+@venta_bp.route("/reset", methods=["POST"])
+@solo_admin
+def resetear_ventas():
+    data = request.get_json(silent=True) or {}
+    confirmacion = str(data.get("confirmacion", "")).strip()
+    password = str(data.get("password", ""))
+
+    if confirmacion != "RESETEAR":
+        return jsonify({"error": "Debe escribir exactamente 'RESETEAR' para confirmar."}), 400
+    if not password:
+        return jsonify({"error": "Debe ingresar su contraseña de administrador."}), 400
+
+    admin_id = session.get("usuario_id")
+    try:
+        resultado = VentaService.resetear_ventas(admin_id=admin_id, password=password)
+        return jsonify(resultado), 200
+    except PermissionError as pe:
+        return jsonify({"error": str(pe)}), 403
+    except Exception as exc:
+        return jsonify({"error": f"No se pudo completar el reseteo: {exc}"}), 500

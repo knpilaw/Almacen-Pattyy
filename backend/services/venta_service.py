@@ -255,3 +255,73 @@ class VentaService:
             return ventas
         finally:
             conn.close()
+
+    @staticmethod
+    def resetear_ventas(admin_id: int, password: str) -> Dict[str, Any]:
+        """
+        Resetea todas las ventas, detalles, cierres de caja y movimientos de tipo VENTA.
+        Exige verificar la contraseña del administrador y crea un respaldo previo obligatorio.
+        NO modifica el stock_actual de los productos (refleja el stock físico en bodega).
+        """
+        from .auth_service import verify_password
+        from .backup_service import BackupService
+
+        conn_check = get_db_connection()
+        try:
+            row = conn_check.execute(
+                "SELECT id, rol, activo, password_hash FROM usuarios WHERE id = ?",
+                (admin_id,),
+            ).fetchone()
+            if not row or row["activo"] != 1 or row["rol"] != "ADMINISTRADOR":
+                raise PermissionError("Solo un administrador activo puede resetear las ventas.")
+            valido, _ = verify_password(password or "", row["password_hash"])
+            if not valido:
+                raise PermissionError("Contraseña de administrador incorrecta.")
+        finally:
+            conn_check.close()
+
+        # Respaldo obligatorio antes de borrar datos
+        respaldo = BackupService.crear_respaldo(motivo="pre_reset_ventas", subir_a_drive=True)
+        if not respaldo or not respaldo.get("ok"):
+            raise RuntimeError("No se pudo crear el respaldo previo; reseteo abortado.")
+
+        conn = get_db_connection()
+        try:
+            cursor = conn.cursor()
+            n_detalles = int(cursor.execute("SELECT COUNT(*) FROM detalle_ventas").fetchone()[0])
+            n_ventas = int(cursor.execute("SELECT COUNT(*) FROM ventas").fetchone()[0])
+            n_cierres = int(cursor.execute("SELECT COUNT(*) FROM cierres_caja").fetchone()[0])
+            n_movs = int(
+                cursor.execute(
+                    "SELECT COUNT(*) FROM movimientos_inventario WHERE tipo_movimiento = 'VENTA'"
+                ).fetchone()[0]
+            )
+
+            cursor.execute("DELETE FROM detalle_ventas")
+            cursor.execute("DELETE FROM ventas")
+            cursor.execute("DELETE FROM cierres_caja")
+            cursor.execute("DELETE FROM movimientos_inventario WHERE tipo_movimiento = 'VENTA'")
+            cursor.execute(
+                "DELETE FROM sqlite_sequence WHERE name IN ('ventas', 'detalle_ventas', 'cierres_caja')"
+            )
+            conn.commit()
+
+            return {
+                "ok": True,
+                "respaldo_previo": respaldo["archivo"],
+                "eliminados": {
+                    "ventas": n_ventas,
+                    "detalle_ventas": n_detalles,
+                    "cierres_caja": n_cierres,
+                    "movimientos_venta": n_movs,
+                },
+                "mensaje": (
+                    f"Ventas reseteadas correctamente ({n_ventas} ventas eliminadas). "
+                    f"Respaldo previo guardado: {respaldo['archivo']}."
+                ),
+            }
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
