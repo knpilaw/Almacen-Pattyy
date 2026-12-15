@@ -2,21 +2,12 @@
 Rutas API para gestión de respaldos locales y Google Drive (solo Administrador).
 """
 
-from functools import wraps
-from flask import Blueprint, jsonify, request, session
+from flask import Blueprint, jsonify, request
 from ..config import load_config, save_config
 from ..services.backup_service import BackupService
+from .decorators import solo_admin
 
 respaldo_bp = Blueprint("respaldos", __name__, url_prefix="/api/respaldos")
-
-
-def solo_admin(fn):
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        if session.get("rol") != "ADMINISTRADOR":
-            return jsonify({"error": "Acceso restringido a administradores."}), 403
-        return fn(*args, **kwargs)
-    return wrapper
 
 
 @respaldo_bp.route("", methods=["GET"])
